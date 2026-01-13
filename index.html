@@ -44,6 +44,9 @@
     .progress-bar{height:6px;background:#e0f2fe;border-radius:3px;overflow:hidden}
     .progress-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#0284c7);width:0%;transition:width 0.3s}
     .progress-status{margin-top:5px;font-size:11px;color:#0369a1}
+    .method-badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:600;margin-top:6px}
+    .method-badge.direct{background:#d1fae5;color:#065f46}
+    .method-badge.ocr{background:#fef3c7;color:#92400e}
     .preview{margin-top:10px;display:none}
     .preview.active{display:block}
     .preview img{max-width:100%;max-height:140px;border-radius:8px;border:2px solid #e2e8f0}
@@ -75,7 +78,7 @@
     .items-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
     .items-title{font-weight:600;color:#1e293b;font-size:12px}
     .items-count{background:#3b82f6;color:white;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600}
-    .items-wrap{overflow-x:auto;max-height:280px}
+    .items-wrap{overflow-x:auto;max-height:350px}
     .items-table{width:100%;border-collapse:collapse;font-size:10px;min-width:550px}
     .items-table th{background:#1e293b;color:white;padding:7px 4px;text-align:left;font-weight:600;font-size:9px;text-transform:uppercase;position:sticky;top:0}
     .items-table td{padding:3px;border-bottom:1px solid #e2e8f0}
@@ -105,6 +108,9 @@
     .alert.show{display:block}
     .footer{text-align:center;padding:20px;color:rgba(255,255,255,0.6);font-size:11px}
     .hidden{display:none!important}
+    .debug-box{background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:10px;margin-top:10px;font-size:10px;max-height:150px;overflow:auto;display:none}
+    .debug-box.active{display:block}
+    .debug-box pre{white-space:pre-wrap;word-break:break-all;color:#854d0e}
   </style>
 </head>
 <body>
@@ -117,7 +123,7 @@
           <div class="logo-sub">Skann faktura → Kopier til tollsystem</div>
         </div>
       </div>
-      <div class="badge">⚡ Spar 80% tid</div>
+      <div class="badge">⚡ Direkte PDF-lesing</div>
     </div>
   </header>
 
@@ -147,15 +153,18 @@
             <div class="upload" id="uploadZone">
               <div class="upload-icon">📄</div>
               <div class="upload-title">Dra faktura hit</div>
-              <div class="upload-hint">PDF, PNG eller JPG</div>
+              <div class="upload-hint">PDF (beste), PNG eller JPG</div>
             </div>
             <input type="file" id="fileInput" accept="image/*,.pdf,application/pdf">
             <div class="progress" id="progressBox">
-              <div class="progress-head"><div class="spinner"></div><span style="font-size:12px;font-weight:600;color:#0369a1">Analyserer...</span></div>
+              <div class="progress-head"><div class="spinner"></div><span style="font-size:12px;font-weight:600;color:#0369a1" id="progressTitle">Analyserer...</span></div>
               <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
               <div class="progress-status" id="progressStatus">Starter...</div>
             </div>
-            <div class="preview" id="previewBox"><img id="previewImg" alt=""></div>
+            <div class="preview" id="previewBox">
+              <img id="previewImg" alt="">
+              <div id="methodBadge"></div>
+            </div>
             <canvas id="pdfCanvas"></canvas>
             <div class="summary" id="summary"><h4>✅ Funnet:</h4><div class="summary-list" id="summaryList"></div></div>
             <div class="btns">
@@ -260,7 +269,7 @@
         </div>
       </div>
     </div>
-    <div class="footer">EasyToll - Effektiv fortolling</div>
+    <div class="footer">EasyToll - Effektiv fortolling | PDF-tekst leses direkte for best nøyaktighet</div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -270,7 +279,7 @@ if(typeof pdfjsLib!=='undefined')pdfjsLib.GlobalWorkerOptions.workerSrc='https:/
 var fmt='sysped',rowCnt=1;
 var uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput'),progressBox=document.getElementById('progressBox'),previewBox=document.getElementById('previewBox'),pdfCanvas=document.getElementById('pdfCanvas');
 
-function setStep(n){document.querySelectorAll('.step').forEach(function(s,i){s.classList.remove('active','done');if(i+1<n)s.classList.add('done');if(i+1===n)s.classList.add('active');})}
+function setStep(n){document.querySelectorAll('.step').forEach(function(s,i){s.classList.remove('active','done');if(i+1<n)s.classList.add('done');if(i+1===n)s.classList.add('active')})}
 
 document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.add('hidden')});t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden')})});
 
@@ -282,74 +291,576 @@ uploadZone.addEventListener('dragleave',function(){uploadZone.style.borderColor=
 uploadZone.addEventListener('drop',function(e){e.preventDefault();uploadZone.style.borderColor='';if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
 fileInput.addEventListener('change',function(){if(fileInput.files[0])handleFile(fileInput.files[0])});
 
-function handleFile(f){uploadZone.classList.add('has-file');setStep(2);var isPDF=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf');if(isPDF)processPDF(f);else if(f.type.match(/image\//))processImg(f)}
+function handleFile(f){
+  uploadZone.classList.add('has-file');
+  setStep(2);
+  var isPDF=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf');
+  if(isPDF){
+    processPDFDirect(f);
+  }else if(f.type.match(/image\//)){
+    processImg(f);
+  }
+}
 
-function processPDF(f){progressBox.classList.add('active');setProg(5,'Leser PDF...');var r=new FileReader();r.onload=function(e){var arr=new Uint8Array(e.target.result);setProg(20,'Åpner...');pdfjsLib.getDocument(arr).promise.then(function(pdf){setProg(30,'Henter side...');pdf.getPage(1).then(function(page){setProg(40,'Konverterer...');var scale=3,vp=page.getViewport({scale:scale});pdfCanvas.width=vp.width;pdfCanvas.height=vp.height;var ctx=pdfCanvas.getContext('2d');page.render({canvasContext:ctx,viewport:vp}).promise.then(function(){setProg(50,'OCR...');document.getElementById('previewImg').src=pdfCanvas.toDataURL('image/png');previewBox.classList.add('active');runOCR(pdfCanvas)})})})};r.readAsArrayBuffer(f)}
+// NEW: Read PDF text directly first
+function processPDFDirect(f){
+  progressBox.classList.add('active');
+  setProg(5,'Leser PDF...');
+  document.getElementById('progressTitle').textContent='Leser PDF direkte...';
+  
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var arr=new Uint8Array(e.target.result);
+    setProg(15,'Åpner dokument...');
+    
+    pdfjsLib.getDocument(arr).promise.then(function(pdf){
+      setProg(25,'Henter sider...');
+      var numPages=pdf.numPages;
+      var textPromises=[];
+      
+      // Get text from all pages
+      for(var i=1;i<=Math.min(numPages,3);i++){
+        textPromises.push(getPageText(pdf,i));
+      }
+      
+      Promise.all(textPromises).then(function(pageTexts){
+        var fullText=pageTexts.join('\n');
+        setProg(50,'Analyserer tekst...');
+        
+        console.log('PDF Direct Text (',fullText.length,'chars):');
+        console.log(fullText);
+        
+        // Check if we got meaningful text
+        if(fullText.length>100 && hasUsefulContent(fullText)){
+          // Good! Use direct text
+          setProg(80,'Ekstraherer data...');
+          document.getElementById('methodBadge').innerHTML='<span class="method-badge direct">✓ Direkte PDF-lesing</span>';
+          extract(fullText);
+          finishProcessing();
+        }else{
+          // Fall back to OCR
+          setProg(50,'Lite tekst funnet, bruker OCR...');
+          document.getElementById('progressTitle').textContent='Bruker OCR...';
+          renderAndOCR(pdf);
+        }
+        
+        // Also render preview
+        renderPreview(pdf);
+      });
+    }).catch(function(err){
+      console.error('PDF error:',err);
+      setProg(0,'Feil ved lesing av PDF');
+    });
+  };
+  reader.readAsArrayBuffer(f);
+}
 
-function processImg(f){progressBox.classList.add('active');setProg(10,'Leser...');var r=new FileReader();r.onload=function(e){document.getElementById('previewImg').src=e.target.result;previewBox.classList.add('active');setProg(30,'OCR...');runOCR(f)};r.readAsDataURL(f)}
+function getPageText(pdf,pageNum){
+  return pdf.getPage(pageNum).then(function(page){
+    return page.getTextContent().then(function(textContent){
+      return textContent.items.map(function(item){
+        return item.str;
+      }).join(' ');
+    });
+  });
+}
 
-function runOCR(src){Tesseract.recognize(src,'eng',{logger:function(m){if(m.status==='recognizing text'){var p=Math.round(50+m.progress*45);setProg(p,'Leser... '+p+'%')}}}).then(function(res){setProg(100,'Ferdig!');extract(res.data.text);setTimeout(function(){progressBox.classList.remove('active');setStep(3);updateStats();updateExport()},500)})}
+function hasUsefulContent(text){
+  // Check if text has useful invoice content
+  var hasNumbers=text.match(/\d{4,}/g);
+  var hasKeywords=/invoice|faktura|order|total|amount|hs\s*code|consignee|shipper/i.test(text);
+  return hasNumbers && hasNumbers.length>2 && hasKeywords;
+}
 
-function setProg(p,s){document.getElementById('progressFill').style.width=p+'%';document.getElementById('progressStatus').textContent=s}
+function renderPreview(pdf){
+  pdf.getPage(1).then(function(page){
+    var scale=1.5;
+    var vp=page.getViewport({scale:scale});
+    pdfCanvas.width=vp.width;
+    pdfCanvas.height=vp.height;
+    var ctx=pdfCanvas.getContext('2d');
+    page.render({canvasContext:ctx,viewport:vp}).promise.then(function(){
+      document.getElementById('previewImg').src=pdfCanvas.toDataURL('image/png');
+      previewBox.classList.add('active');
+    });
+  });
+}
 
-function extract(txt){console.log('OCR:',txt);var found=[];
-var po=txt.match(/(?:PURCHASE\s*ORDER\s*(?:NO\.?)?|P\.?O\.?)\s*[:\s#]*([A-Z0-9\-]+)/i);if(po){setF('poNumber',po[1]);found.push(['PO',po[1]])}
-var svc=txt.match(/(?:SERVICE\s*(?:NUMBER|NO\.?|#))\s*[:\s]*([A-Z0-9\-]+)/i);if(svc){setF('serviceNumber',svc[1]);found.push(['Service',svc[1]])}
-var dt=txt.match(/(?:DATE)\s*[:\s]*(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/i);if(dt){var ds=dt[3]+'-'+dt[2].padStart(2,'0')+'-'+dt[1].padStart(2,'0');setF('invDate',ds);found.push(['Dato',dt[1]+'/'+dt[2]+'/'+dt[3]])}
-var tot=txt.match(/(?:TOTAL)\s*(?:USD|EUR|GBP|NOK)?\s*[\$€£]?\s*([\d,]+\.?\d*)/i);if(tot){var amt=tot[1].replace(/,/g,'');setF('invAmount',amt);found.push(['Total',amt])}
-if(/USD|\$/i.test(txt))setF('invCurrency','USD');else if(/EUR|€/i.test(txt))setF('invCurrency','EUR');else if(/GBP|£/i.test(txt))setF('invCurrency','GBP');
-var inco=txt.match(/(?:INCOTERMS?)\s*[:\s]*(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)/i);if(inco){setF('incoterms',inco[1].toUpperCase());found.push(['Incoterms',inco[1].toUpperCase()]);var pl=txt.match(/(?:INCOTERMS?)\s*[:\s]*(?:EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\s+([A-ZÆØÅ][A-ZÆØÅa-zæøå]+)/i);if(pl)setF('deliveryPlace',pl[1])}
-var sf=txt.match(/(?:SHIP\s*FROM)\s*[:\s]*([A-Z]+)/i);if(sf){var cc=mapC(sf[1]);setF('shipperCountry',cc);found.push(['Fra',cc])}
-var sh=txt.match(/(?:SHIPPED\s*BY)\s*[:\s]*([^\n]+?)(?:\n|$)/i);if(sh)setF('shipperName',sh[1].trim());
-var cn=txt.match(/(?:CONSIGNEE)\s*[:\s]*([^\n]+?)(?:\n|$)/i);if(cn){setF('consigneeName',cn[1].trim());found.push(['Mottaker',cn[1].trim()])}
-var wt=txt.match(/(?:WEIGHT)\s*[:\s]*(\d+(?:[.,]\d+)?)\s*(?:Kg|kg|KG)/i);if(wt){setF('totalWeight',wt[1]);found.push(['Vekt',wt[1]+' kg'])}
-var dm=txt.match(/(?:DIMENSION)\s*[:\s]*(\d+\s*x\s*\d+\s*x\s*\d+)/i);if(dm)setF('dimensions',dm[1]);
-var or=txt.match(/(?:COUNTRY\s*OF\s*ORIGI?N)\s*[:\s]*([A-Z]+)/i);if(or){var oc=mapC(or[1]);setF('originCountry',oc);found.push(['Opprinnelse',oc])}
-var items=[];var lines=txt.split('\n');for(var i=0;i<lines.length;i++){var ln=lines[i];var hs=ln.match(/HS\s*CODE\s*[:\s]*(\d{10}|\d{8})/i);if(hs){var desc=ln.split(/HS\s*CODE/i)[0].replace(/^\s*\d+\s+\d+\s+/,'').trim();var vals=ln.match(/([\d,.]+)\s+([\d,.]+)\s*$/);items.push({desc:desc||'Vare',hs:hs[1],qty:'1',price:vals?vals[1].replace(',','.'):'',value:vals?vals[2].replace(',','.').replace(/,/g,''):''})}}
-if(items.length>0){popItems(items);found.push(['Varelinjer',items.length+' stk'])}
-showSummary(found)}
+function renderAndOCR(pdf){
+  pdf.getPage(1).then(function(page){
+    var scale=3;
+    var vp=page.getViewport({scale:scale});
+    pdfCanvas.width=vp.width;
+    pdfCanvas.height=vp.height;
+    var ctx=pdfCanvas.getContext('2d');
+    page.render({canvasContext:ctx,viewport:vp}).promise.then(function(){
+      document.getElementById('previewImg').src=pdfCanvas.toDataURL('image/png');
+      previewBox.classList.add('active');
+      document.getElementById('methodBadge').innerHTML='<span class="method-badge ocr">OCR brukt</span>';
+      runOCR(pdfCanvas);
+    });
+  });
+}
 
-function mapC(n){var m={'UK':'GB','UNITED KINGDOM':'GB','USA':'US','UNITED STATES':'US','GERMANY':'DE','CHINA':'CN','NORWAY':'NO','SWEDEN':'SE','DENMARK':'DK'};var u=n.toUpperCase().trim();return m[u]||(u.length===2?u:u.substring(0,2))}
+function processImg(f){
+  progressBox.classList.add('active');
+  document.getElementById('progressTitle').textContent='Bruker OCR...';
+  setProg(10,'Leser bilde...');
+  var reader=new FileReader();
+  reader.onload=function(e){
+    document.getElementById('previewImg').src=e.target.result;
+    previewBox.classList.add('active');
+    document.getElementById('methodBadge').innerHTML='<span class="method-badge ocr">OCR brukt</span>';
+    setProg(30,'Starter OCR...');
+    runOCR(f);
+  };
+  reader.readAsDataURL(f);
+}
 
-function setF(id,v){var el=document.getElementById(id);if(el&&v){el.value=v;el.classList.add('filled')}}
+function runOCR(src){
+  Tesseract.recognize(src,'eng',{
+    logger:function(m){
+      if(m.status==='recognizing text'){
+        var p=Math.round(50+m.progress*45);
+        setProg(p,'Leser tekst... '+p+'%');
+      }
+    }
+  }).then(function(res){
+    console.log('OCR Text:',res.data.text);
+    extract(res.data.text);
+    finishProcessing();
+  });
+}
 
-function popItems(items){var tb=document.getElementById('itemsBody');tb.innerHTML='';items.forEach(function(it,i){var tr=document.createElement('tr');tr.setAttribute('data-row',i+1);tr.innerHTML='<td>'+(i+1)+'</td><td><input type="text" id="item'+(i+1)+'_desc" value="'+esc(it.desc)+'" class="filled"></td><td><input type="text" id="item'+(i+1)+'_hs" value="'+it.hs+'" class="filled"></td><td><input type="number" id="item'+(i+1)+'_qty" value="'+it.qty+'" class="filled"></td><td><input type="number" id="item'+(i+1)+'_price" value="'+it.price+'" step="0.01"'+(it.price?' class="filled"':'')+'></td><td><input type="number" id="item'+(i+1)+'_value" value="'+it.value+'" step="0.01"'+(it.value?' class="filled"':'')+'></td><td><button class="del-btn" onclick="delRow('+(i+1)+')">✕</button></td>';tb.appendChild(tr)});rowCnt=items.length}
+function finishProcessing(){
+  setProg(100,'Ferdig!');
+  setTimeout(function(){
+    progressBox.classList.remove('active');
+    setStep(3);
+    updateStats();
+    updateExport();
+  },500);
+}
+
+function setProg(p,s){
+  document.getElementById('progressFill').style.width=p+'%';
+  document.getElementById('progressStatus').textContent=s;
+}
+
+function extract(txt){
+  console.log('Extracting from text, length:',txt.length);
+  var found=[];
+  
+  // Clean up text - normalize whitespace
+  txt=txt.replace(/\s+/g,' ');
+  
+  // PO Number - more patterns
+  var po=txt.match(/(?:PURCHASE\s*ORDER\s*(?:NO\.?|NUMBER)?|P\.?O\.?\s*(?:NO\.?|#)?)\s*[:\s]*([A-Z0-9\-]+)/i);
+  if(po){setF('poNumber',po[1]);found.push(['PO',po[1]])}
+  
+  // Service Number
+  var svc=txt.match(/(?:SERVICE\s*(?:NUMBER|NO\.?|#))\s*[:\s]*([A-Z0-9\-]+)/i);
+  if(svc){setF('serviceNumber',svc[1]);found.push(['Service',svc[1]])}
+  
+  // Date - multiple formats
+  var dt=txt.match(/(?:DATE|DATO)\s*[:\s]*(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/i);
+  if(!dt)dt=txt.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+  if(dt){
+    var ds=dt[3]+'-'+dt[2].padStart(2,'0')+'-'+dt[1].padStart(2,'0');
+    setF('invDate',ds);
+    found.push(['Dato',dt[1]+'/'+dt[2]+'/'+dt[3]]);
+  }
+  
+  // Total amount - look for TOTAL with currency
+  var tot=txt.match(/TOTAL\s*(?:USD|EUR|GBP|NOK)?\s*[\$€£]?\s*([\d,]+\.?\d*)/i);
+  if(tot){
+    var amt=tot[1].replace(/,/g,'');
+    setF('invAmount',amt);
+    found.push(['Total',amt]);
+  }
+  
+  // Currency
+  if(/USD|\$\s*[\d,]/i.test(txt))setF('invCurrency','USD');
+  else if(/EUR|€/i.test(txt))setF('invCurrency','EUR');
+  else if(/GBP|£/i.test(txt))setF('invCurrency','GBP');
+  else if(/NOK|kr\s*[\d,]/i.test(txt))setF('invCurrency','NOK');
+  
+  // Incoterms
+  var inco=txt.match(/(?:INCOTERMS?)\s*[:\s]*(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\s+([A-ZÆØÅ][A-ZÆØÅa-zæøå]*)/i);
+  if(!inco)inco=txt.match(/\b(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\s+([A-ZÆØÅ][A-ZÆØÅa-zæøå]+)/i);
+  if(inco){
+    setF('incoterms',inco[1].toUpperCase());
+    setF('deliveryPlace',inco[2]);
+    found.push(['Incoterms',inco[1].toUpperCase()+' '+inco[2]]);
+  }
+  
+  // Ship From
+  var sf=txt.match(/(?:SHIP\s*FROM)\s*[:\s]*([A-Z]{2,})/i);
+  if(sf){var cc=mapC(sf[1]);setF('shipperCountry',cc);found.push(['Fra',cc])}
+  
+  // Shipped By - get full company name
+  var sh=txt.match(/(?:SHIPPED\s*BY)\s*[:\s]*([^,\n]+)/i);
+  if(sh)setF('shipperName',sh[1].trim());
+  
+  // Consignee
+  var cn=txt.match(/(?:CONSIGNEE)\s*[:\s]*([^\n,]+)/i);
+  if(cn){setF('consigneeName',cn[1].trim());found.push(['Mottaker',cn[1].trim()])}
+  
+  // Ship To (alternative for consignee)
+  if(!cn){
+    var st=txt.match(/(?:SHIP\s*TO)\s*[:\s]*([^\n,]+)/i);
+    if(st){setF('consigneeName',st[1].trim());found.push(['Mottaker',st[1].trim()])}
+  }
+  
+  // Weight - multiple patterns
+  var wt=txt.match(/(?:WEIGHT|GROSS\s*WEIGHT|TOTAL\s*WEIGHT)\s*[:\s]*(\d+(?:[.,]\d+)?)\s*(?:Kg|kg|KG)/i);
+  if(wt){setF('totalWeight',wt[1].replace(',','.'));found.push(['Vekt',wt[1]+' kg'])}
+  
+  // Dimensions
+  var dm=txt.match(/(?:DIMENSION|DIMENSIONS?|SIZE)\s*[:\s]*(\d+\s*[xX×]\s*\d+\s*[xX×]\s*\d+)\s*(?:cm)?/i);
+  if(dm)setF('dimensions',dm[1].replace(/[xX×]/g,' x '));
+  
+  // Country of Origin
+  var or=txt.match(/(?:COUNTRY\s*OF\s*ORIGI?N|ORIGIN)\s*[:\s]*([A-Z]{2,})/i);
+  if(or){var oc=mapC(or[1]);setF('originCountry',oc);found.push(['Opprinnelse',oc])}
+  
+  // Extract items - IMPROVED for direct PDF text
+  var items=extractItems(txt);
+  if(items.length>0){
+    popItems(items);
+    found.push(['Varelinjer',items.length+' stk']);
+  }
+  
+  showSummary(found);
+}
+
+function extractItems(txt){
+  var items=[];
+  
+  // Method 1: Look for lines with HS CODE pattern
+  var hsPattern=/(\d+)\s+(\d+)\s+([^H]+?)HS\s*CODE\s*[:\s]*(\d{8,10})\s+([\d.,]+)\s+([\d.,]+)/gi;
+  var match;
+  while((match=hsPattern.exec(txt))!==null){
+    items.push({
+      desc:match[3].trim(),
+      hs:match[4],
+      qty:match[2],
+      price:cleanNum(match[5]),
+      value:cleanNum(match[6])
+    });
+  }
+  
+  // Method 2: Split by HS CODE and parse
+  if(items.length===0){
+    var parts=txt.split(/HS\s*CODE\s*[:\s]*/i);
+    for(var i=1;i<parts.length;i++){
+      var hsMatch=parts[i].match(/^(\d{8,10})/);
+      if(hsMatch){
+        var hs=hsMatch[1];
+        // Look back in previous part for description
+        var prevPart=parts[i-1];
+        var descMatch=prevPart.match(/(\d+)\s+([A-Za-z][A-Za-z0-9\s\-\/\"\'\(\)\.]+?)\s*$/);
+        // Look forward for values
+        var valMatch=parts[i].match(/(\d{8,10})\s+([\d.,]+)\s+([\d.,]+)/);
+        
+        items.push({
+          desc:descMatch?descMatch[2].trim():'Vare '+(i),
+          hs:hs,
+          qty:descMatch?descMatch[1]:'1',
+          price:valMatch?cleanNum(valMatch[2]):'',
+          value:valMatch?cleanNum(valMatch[3]):''
+        });
+      }
+    }
+  }
+  
+  // Method 3: Look for standalone HS codes with surrounding context
+  if(items.length===0){
+    var lines=txt.split(/[\n\r]+/);
+    for(var i=0;i<lines.length;i++){
+      var line=lines[i];
+      var hsMatch=line.match(/HS\s*CODE\s*[:\s]*(\d{8,10})/i);
+      if(hsMatch){
+        var nums=line.match(/([\d.,]+)/g);
+        items.push({
+          desc:line.split(/HS\s*CODE/i)[0].replace(/^\d+\s*/,'').trim()||'Vare',
+          hs:hsMatch[1],
+          qty:nums&&nums.length>0?nums[0]:'1',
+          price:nums&&nums.length>2?cleanNum(nums[nums.length-2]):'',
+          value:nums&&nums.length>1?cleanNum(nums[nums.length-1]):''
+        });
+      }
+    }
+  }
+  
+  return items;
+}
+
+function cleanNum(s){
+  if(!s)return'';
+  return s.replace(/,/g,'').replace(/\s/g,'');
+}
+
+function mapC(n){
+  var m={'UK':'GB','UNITED KINGDOM':'GB','BRITAIN':'GB','USA':'US','UNITED STATES':'US','AMERICA':'US','GERMANY':'DE','DEUTSCHLAND':'DE','CHINA':'CN','NORWAY':'NO','NORGE':'NO','SWEDEN':'SE','SVERIGE':'SE','DENMARK':'DK','DANMARK':'DK','NETHERLANDS':'NL','HOLLAND':'NL','FRANCE':'FR','ITALY':'IT','SPAIN':'ES','JAPAN':'JP'};
+  var u=n.toUpperCase().trim();
+  return m[u]||(u.length===2?u:u.substring(0,2));
+}
+
+function setF(id,v){
+  var el=document.getElementById(id);
+  if(el&&v){
+    el.value=v;
+    el.classList.add('filled');
+  }
+}
+
+function popItems(items){
+  var tb=document.getElementById('itemsBody');
+  tb.innerHTML='';
+  items.forEach(function(it,i){
+    var tr=document.createElement('tr');
+    tr.setAttribute('data-row',i+1);
+    tr.innerHTML='<td>'+(i+1)+'</td><td><input type="text" id="item'+(i+1)+'_desc" value="'+esc(it.desc)+'" class="filled"></td><td><input type="text" id="item'+(i+1)+'_hs" value="'+it.hs+'" class="filled"></td><td><input type="number" id="item'+(i+1)+'_qty" value="'+it.qty+'" class="filled"></td><td><input type="number" id="item'+(i+1)+'_price" value="'+it.price+'" step="0.01"'+(it.price?' class="filled"':'')+'></td><td><input type="number" id="item'+(i+1)+'_value" value="'+it.value+'" step="0.01"'+(it.value?' class="filled"':'')+'></td><td><button class="del-btn" onclick="delRow('+(i+1)+')">✕</button></td>';
+    tb.appendChild(tr);
+  });
+  rowCnt=items.length;
+}
 
 function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
-function showSummary(f){var l=document.getElementById('summaryList');l.innerHTML=f.map(function(x){return'<div><span>'+x[0]+':</span> '+x[1]+'</div>'}).join('');document.getElementById('summary').classList.add('active')}
+function showSummary(f){
+  var l=document.getElementById('summaryList');
+  l.innerHTML=f.map(function(x){return'<div><span>'+x[0]+':</span> '+x[1]+'</div>'}).join('');
+  document.getElementById('summary').classList.add('active');
+}
 
 document.getElementById('demoBtn').addEventListener('click',function(){
-setF('poNumber','EM04-25-1165P');setF('serviceNumber','XLS-941637');setF('invDate','2025-11-17');setF('invAmount','7060.46');setF('invCurrency','USD');setF('incoterms','DAP');setF('deliveryPlace','FLORØ');setF('shipperName','National Oilwell Varco UK Limited');setF('shipperAddress','Badentoy Crescent, Portlethen, Aberdeen AB12 4YD');setF('shipperCountry','GB');setF('consigneeName','Equinor Florø');setF('consigneeAddress','Botnaneset, B-11');setF('consigneeCity','6900 Florø');setF('consigneeContact','Vegard Hovland');setF('totalWeight','50');setF('dimensions','120 x 80 x 55');setF('originCountry','US');
-popItems([{desc:'Pelican Case',hs:'3923109090',qty:'1',price:'100.00',value:'100.00'},{desc:'Screwdriver',hs:'8205400000',qty:'1',price:'7.86',value:'7.86'},{desc:'O-Ring Roller',hs:'8205598000',qty:'2',price:'7.25',value:'14.50'},{desc:'1/2" Allen Socket',hs:'8204200000',qty:'5',price:'8.59',value:'42.95'},{desc:'Pressure Gauge',hs:'9026208000',qty:'1',price:'40.00',value:'40.00'},{desc:'Air Hose Splitter',hs:'8481209090',qty:'1',price:'9.00',value:'9.00'},{desc:'Viperlock Screw',hs:'7318159585',qty:'96',price:'27.49',value:'2639.04'},{desc:'30" O-Rings',hs:'4016930090',qty:'10',price:'68.30',value:'683.00'}]);
-showSummary([['PO','EM04-25-1165P'],['Dato','17/11/2025'],['Total','7,060.46 USD'],['Mottaker','Equinor Florø'],['Varelinjer','8 stk']]);setStep(3);updateStats();updateExport()});
+  setF('poNumber','EM04-25-1165P');setF('serviceNumber','XLS-941637');setF('invDate','2025-11-17');setF('invAmount','7060.46');setF('invCurrency','USD');setF('incoterms','DAP');setF('deliveryPlace','FLORØ');setF('shipperName','National Oilwell Varco UK Limited');setF('shipperAddress','Badentoy Crescent, Portlethen, Aberdeen AB12 4YD');setF('shipperCountry','GB');setF('consigneeName','Equinor Florø');setF('consigneeAddress','Botnaneset, B-11');setF('consigneeCity','6900 Florø');setF('consigneeContact','Vegard Hovland');setF('totalWeight','50');setF('dimensions','120 x 80 x 55');setF('originCountry','US');
+  popItems([
+    {desc:'Pelican Case',hs:'3923109090',qty:'1',price:'100.00',value:'100.00'},
+    {desc:'Screwdriver',hs:'8205400000',qty:'1',price:'7.86',value:'7.86'},
+    {desc:'O-Ring Roller',hs:'8205598000',qty:'2',price:'7.25',value:'14.50'},
+    {desc:'1/2" Drive x 3/8" Allen Socket',hs:'8204200000',qty:'5',price:'8.59',value:'42.95'},
+    {desc:'Pressure Gauge',hs:'9026208000',qty:'1',price:'40.00',value:'40.00'},
+    {desc:'3-Way Air Hose Splitter',hs:'8481209090',qty:'1',price:'9.00',value:'9.00'},
+    {desc:'Crows Foot Connectors',hs:'8412904090',qty:'4',price:'10.00',value:'40.00'},
+    {desc:'5/32" Allen Key',hs:'8204110000',qty:'2',price:'0.26',value:'0.52'},
+    {desc:'1/4" Allen Key',hs:'8204110000',qty:'2',price:'1.03',value:'2.06'},
+    {desc:'Whip Check (air line)',hs:'7312106199',qty:'6',price:'8.20',value:'49.20'},
+    {desc:'Moustache Brush',hs:'9603909900',qty:'4',price:'6.09',value:'24.36'},
+    {desc:'3/4" Tap',hs:'8207401000',qty:'1',price:'20.34',value:'20.34'},
+    {desc:'Black Air Drill Handle',hs:'8467920000',qty:'1',price:'4.37',value:'4.37'},
+    {desc:'Break-Out Bar',hs:'8205598000',qty:'1',price:'30.42',value:'30.42'},
+    {desc:'Rotabroach Cutter',hs:'8207909100',qty:'6',price:'39.00',value:'234.00'},
+    {desc:'Carbide Tip Cutter',hs:'8207909100',qty:'6',price:'46.23',value:'277.38'},
+    {desc:'Split Pins',hs:'7318240090',qty:'10',price:'0.14',value:'1.40'},
+    {desc:'1/2" Drive Impact Gun',hs:'8467119000',qty:'1',price:'315.88',value:'315.88'},
+    {desc:'Air Drill',hs:'8467119000',qty:'1',price:'879.31',value:'879.31'},
+    {desc:'Oilers c/w Air Line',hs:'8479899790',qty:'1',price:'205.42',value:'205.42'},
+    {desc:'Guide Assembly',hs:'8479899790',qty:'1',price:'400.00',value:'400.00'},
+    {desc:'Viperlock Screw',hs:'7318159585',qty:'96',price:'27.49',value:'2639.04'},
+    {desc:'30" x 1.5" O-Rings',hs:'4016930090',qty:'10',price:'68.30',value:'683.00'},
+    {desc:'Freight Cost',hs:'',qty:'1',price:'1039.45',value:'1039.45'}
+  ]);
+  showSummary([['PO','EM04-25-1165P'],['Dato','17/11/2025'],['Total','7,060.46 USD'],['Mottaker','Equinor Florø'],['Varelinjer','24 stk']]);
+  setStep(3);updateStats();updateExport();
+});
 
-document.getElementById('resetBtn').addEventListener('click',function(){document.querySelectorAll('.input').forEach(function(el){if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';el.classList.remove('filled')});document.getElementById('itemsBody').innerHTML='<tr data-row="1"><td>1</td><td><input type="text" id="item1_desc"></td><td><input type="text" id="item1_hs"></td><td><input type="number" id="item1_qty" value="1"></td><td><input type="number" id="item1_price" step="0.01"></td><td><input type="number" id="item1_value" step="0.01"></td><td><button class="del-btn" onclick="delRow(1)">✕</button></td></tr>';rowCnt=1;previewBox.classList.remove('active');uploadZone.classList.remove('has-file');document.getElementById('summary').classList.remove('active');setStep(1);updateStats();updateExport()});
+document.getElementById('resetBtn').addEventListener('click',function(){
+  document.querySelectorAll('.input').forEach(function(el){if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';el.classList.remove('filled')});
+  document.getElementById('itemsBody').innerHTML='<tr data-row="1"><td>1</td><td><input type="text" id="item1_desc"></td><td><input type="text" id="item1_hs"></td><td><input type="number" id="item1_qty" value="1"></td><td><input type="number" id="item1_price" step="0.01"></td><td><input type="number" id="item1_value" step="0.01"></td><td><button class="del-btn" onclick="delRow(1)">✕</button></td></tr>';
+  rowCnt=1;
+  previewBox.classList.remove('active');
+  uploadZone.classList.remove('has-file');
+  document.getElementById('summary').classList.remove('active');
+  document.getElementById('methodBadge').innerHTML='';
+  setStep(1);updateStats();updateExport();
+});
 
-function addRow(){rowCnt++;var tb=document.getElementById('itemsBody');var tr=document.createElement('tr');tr.setAttribute('data-row',rowCnt);tr.innerHTML='<td>'+rowCnt+'</td><td><input type="text" id="item'+rowCnt+'_desc"></td><td><input type="text" id="item'+rowCnt+'_hs"></td><td><input type="number" id="item'+rowCnt+'_qty" value="1"></td><td><input type="number" id="item'+rowCnt+'_price" step="0.01"></td><td><input type="number" id="item'+rowCnt+'_value" step="0.01"></td><td><button class="del-btn" onclick="delRow('+rowCnt+')">✕</button></td>';tb.appendChild(tr);updateStats()}window.addRow=addRow;
+function addRow(){
+  rowCnt++;
+  var tb=document.getElementById('itemsBody');
+  var tr=document.createElement('tr');
+  tr.setAttribute('data-row',rowCnt);
+  tr.innerHTML='<td>'+rowCnt+'</td><td><input type="text" id="item'+rowCnt+'_desc"></td><td><input type="text" id="item'+rowCnt+'_hs"></td><td><input type="number" id="item'+rowCnt+'_qty" value="1"></td><td><input type="number" id="item'+rowCnt+'_price" step="0.01"></td><td><input type="number" id="item'+rowCnt+'_value" step="0.01"></td><td><button class="del-btn" onclick="delRow('+rowCnt+')">✕</button></td>';
+  tb.appendChild(tr);
+  updateStats();
+}
+window.addRow=addRow;
 
-function delRow(n){var r=document.querySelector('tr[data-row="'+n+'"]');if(r&&document.querySelectorAll('#itemsBody tr').length>1)r.remove();updateStats()}window.delRow=delRow;
+function delRow(n){
+  var r=document.querySelector('tr[data-row="'+n+'"]');
+  if(r&&document.querySelectorAll('#itemsBody tr').length>1)r.remove();
+  updateStats();
+}
+window.delRow=delRow;
 
-function updateStats(){var rows=document.querySelectorAll('#itemsBody tr');var tot=0,cnt=0;rows.forEach(function(r){var n=r.getAttribute('data-row');var v=parseFloat(document.getElementById('item'+n+'_value')?.value)||0;var d=document.getElementById('item'+n+'_desc')?.value;tot+=v;if(d)cnt++});var wt=document.getElementById('totalWeight').value||'0';var cur=document.getElementById('invCurrency').value||'USD';document.getElementById('statItems').textContent=cnt;document.getElementById('statWeight').textContent=wt+' kg';document.getElementById('statValue').textContent=tot.toFixed(2)+' '+cur;document.getElementById('statStatus').textContent=cnt>0?'✓ Klar':'⏳';document.getElementById('itemCount').textContent=cnt}
+function updateStats(){
+  var rows=document.querySelectorAll('#itemsBody tr');
+  var tot=0,cnt=0;
+  rows.forEach(function(r){
+    var n=r.getAttribute('data-row');
+    var v=parseFloat(document.getElementById('item'+n+'_value')?.value)||0;
+    var d=document.getElementById('item'+n+'_desc')?.value;
+    tot+=v;
+    if(d)cnt++;
+  });
+  var wt=document.getElementById('totalWeight').value||'0';
+  var cur=document.getElementById('invCurrency').value||'USD';
+  document.getElementById('statItems').textContent=cnt;
+  document.getElementById('statWeight').textContent=wt+' kg';
+  document.getElementById('statValue').textContent=tot.toFixed(2)+' '+cur;
+  document.getElementById('statStatus').textContent=cnt>0?'✓ Klar':'⏳';
+  document.getElementById('itemCount').textContent=cnt;
+}
 
-function getData(){var items=[];document.querySelectorAll('#itemsBody tr').forEach(function(r){var n=r.getAttribute('data-row');var d=document.getElementById('item'+n+'_desc')?.value;if(d)items.push({desc:d,hs:document.getElementById('item'+n+'_hs')?.value||'',qty:document.getElementById('item'+n+'_qty')?.value||'1',price:document.getElementById('item'+n+'_price')?.value||'',value:document.getElementById('item'+n+'_value')?.value||''})});return{po:document.getElementById('poNumber').value,svc:document.getElementById('serviceNumber').value,date:document.getElementById('invDate').value,amt:document.getElementById('invAmount').value,cur:document.getElementById('invCurrency').value,inco:document.getElementById('incoterms').value,del:document.getElementById('deliveryPlace').value,orig:document.getElementById('originCountry').value,wt:document.getElementById('totalWeight').value,dim:document.getElementById('dimensions').value,shipN:document.getElementById('shipperName').value,shipA:document.getElementById('shipperAddress').value,shipC:document.getElementById('shipperCountry').value,conN:document.getElementById('consigneeName').value,conA:document.getElementById('consigneeAddress').value,conCity:document.getElementById('consigneeCity').value,items:items}}
+function getData(){
+  var items=[];
+  document.querySelectorAll('#itemsBody tr').forEach(function(r){
+    var n=r.getAttribute('data-row');
+    var d=document.getElementById('item'+n+'_desc')?.value;
+    if(d)items.push({
+      desc:d,
+      hs:document.getElementById('item'+n+'_hs')?.value||'',
+      qty:document.getElementById('item'+n+'_qty')?.value||'1',
+      price:document.getElementById('item'+n+'_price')?.value||'',
+      value:document.getElementById('item'+n+'_value')?.value||''
+    });
+  });
+  return{
+    po:document.getElementById('poNumber').value,
+    svc:document.getElementById('serviceNumber').value,
+    date:document.getElementById('invDate').value,
+    amt:document.getElementById('invAmount').value,
+    cur:document.getElementById('invCurrency').value,
+    inco:document.getElementById('incoterms').value,
+    del:document.getElementById('deliveryPlace').value,
+    orig:document.getElementById('originCountry').value,
+    wt:document.getElementById('totalWeight').value,
+    dim:document.getElementById('dimensions').value,
+    shipN:document.getElementById('shipperName').value,
+    shipA:document.getElementById('shipperAddress').value,
+    shipC:document.getElementById('shipperCountry').value,
+    conN:document.getElementById('consigneeName').value,
+    conA:document.getElementById('consigneeAddress').value,
+    conCity:document.getElementById('consigneeCity').value,
+    items:items
+  };
+}
 
-function copyAll(){var d=getData();var t='=== HEADER ===\nPO: '+d.po+'\nService: '+d.svc+'\nDato: '+d.date+'\nTotal: '+d.amt+' '+d.cur+'\nIncoterms: '+d.inco+' '+d.del+'\nOpprinnelse: '+d.orig+'\nVekt: '+d.wt+' kg\n\n=== AVSENDER ===\n'+d.shipN+'\n'+d.shipA+'\nLand: '+d.shipC+'\n\n=== MOTTAKER ===\n'+d.conN+'\n'+d.conA+'\n'+d.conCity+'\n\n=== VARELINJER ===\nBeskrivelse\tHS-kode\tAntall\tVerdi\n';d.items.forEach(function(i){t+=i.desc+'\t'+i.hs+'\t'+i.qty+'\t'+i.value+'\n'});clip(t)}window.copyAll=copyAll;
+function copyAll(){
+  var d=getData();
+  var t='=== TOLLDEKLARASJON ===\n\n';
+  t+='PO: '+d.po+'\n';
+  t+='Service: '+d.svc+'\n';
+  t+='Dato: '+d.date+'\n';
+  t+='Total: '+d.amt+' '+d.cur+'\n';
+  t+='Incoterms: '+d.inco+' '+d.del+'\n';
+  t+='Opprinnelse: '+d.orig+'\n';
+  t+='Vekt: '+d.wt+' kg\n';
+  t+='Dimensjoner: '+d.dim+'\n';
+  t+='\n=== AVSENDER ===\n';
+  t+=d.shipN+'\n';
+  t+=d.shipA+'\n';
+  t+='Land: '+d.shipC+'\n';
+  t+='\n=== MOTTAKER ===\n';
+  t+=d.conN+'\n';
+  t+=d.conA+'\n';
+  t+=d.conCity+'\n';
+  t+='\n=== VARELINJER ('+d.items.length+') ===\n';
+  t+='#\tBeskrivelse\tHS-kode\tAntall\tPris\tVerdi\n';
+  d.items.forEach(function(it,i){
+    t+=(i+1)+'\t'+it.desc+'\t'+it.hs+'\t'+it.qty+'\t'+it.price+'\t'+it.value+'\n';
+  });
+  clip(t);
+}
+window.copyAll=copyAll;
 
-function copyHeader(){var d=getData();var t='PO: '+d.po+'\nDato: '+d.date+'\nTotal: '+d.amt+' '+d.cur+'\nIncoterms: '+d.inco+'\nLeveringssted: '+d.del+'\nOpprinnelse: '+d.orig+'\nVekt: '+d.wt+' kg\nAvsender: '+d.shipN+'\nMottaker: '+d.conN;clip(t)}window.copyHeader=copyHeader;
+function copyHeader(){
+  var d=getData();
+  var t='PO: '+d.po+'\nService: '+d.svc+'\nDato: '+d.date+'\nTotal: '+d.amt+' '+d.cur+'\nIncoterms: '+d.inco+' '+d.del+'\nOpprinnelse: '+d.orig+'\nVekt: '+d.wt+' kg\nAvsender: '+d.shipN+' ('+d.shipC+')\nMottaker: '+d.conN+'\nAdresse: '+d.conA+', '+d.conCity;
+  clip(t);
+}
+window.copyHeader=copyHeader;
 
-function copyItems(){var d=getData();var t='Beskrivelse\tHS-kode\tAntall\tPris\tVerdi\n';d.items.forEach(function(i){t+=i.desc+'\t'+i.hs+'\t'+i.qty+'\t'+i.price+'\t'+i.value+'\n'});clip(t)}window.copyItems=copyItems;
+function copyItems(){
+  var d=getData();
+  var t='#\tBeskrivelse\tHS-kode\tAntall\tEnhetspris\tVerdi\n';
+  d.items.forEach(function(it,i){
+    t+=(i+1)+'\t'+it.desc+'\t'+it.hs+'\t'+it.qty+'\t'+it.price+'\t'+it.value+'\n';
+  });
+  clip(t);
+}
+window.copyItems=copyItems;
 
-function copyHS(){var d=getData();var t=d.items.map(function(i){return i.hs}).join('\n');clip(t)}window.copyHS=copyHS;
+function copyHS(){
+  var d=getData();
+  var t=d.items.filter(function(it){return it.hs}).map(function(it){return it.hs}).join('\n');
+  clip(t);
+}
+window.copyHS=copyHS;
 
-function copyExport(){var t=document.getElementById('exportPre').textContent;clip(t);var b=document.querySelector('.big-btn');b.classList.add('copied');b.innerHTML='✅ KOPIERT!';setTimeout(function(){b.classList.remove('copied');b.innerHTML='📋 KOPIER TIL UTKLIPPSTAVLE'},2000)}window.copyExport=copyExport;
+function copyExport(){
+  var t=document.getElementById('exportPre').textContent;
+  clip(t);
+  var b=document.querySelector('.big-btn');
+  b.classList.add('copied');
+  b.innerHTML='✅ KOPIERT!';
+  setTimeout(function(){b.classList.remove('copied');b.innerHTML='📋 KOPIER TIL UTKLIPPSTAVLE'},2000);
+}
+window.copyExport=copyExport;
 
-function clip(t){navigator.clipboard.writeText(t);var a=document.getElementById('copyAlert');a.classList.add('show');setTimeout(function(){a.classList.remove('show')},3000)}
+function clip(t){
+  navigator.clipboard.writeText(t);
+  var a=document.getElementById('copyAlert');
+  a.classList.add('show');
+  setTimeout(function(){a.classList.remove('show')},3000);
+}
 
-function updateExport(){var d=getData();var t='';if(fmt==='sysped'){t='SYSPED FORMAT\n============\nPO\t'+d.po+'\nDATO\t'+d.date+'\nTOTAL\t'+d.amt+'\t'+d.cur+'\nINCOTERMS\t'+d.inco+'\nORIGIN\t'+d.orig+'\nVEKT\t'+d.wt+'\n\nAVSENDER\t'+d.shipN+'\nMOTTAKER\t'+d.conN+'\n\nVARELINJER:\nBESKRIVELSE\tHS\tANTALL\tVERDI\n';d.items.forEach(function(i){t+=i.desc+'\t'+i.hs+'\t'+i.qty+'\t'+i.value+'\n'})}else if(fmt==='emma'){t='EMMA FORMAT\n===========\nPO;'+d.po+'\nDATO;'+d.date+'\nTOTAL;'+d.amt+';'+d.cur+'\nINCOTERMS;'+d.inco+'\nORIGIN;'+d.orig+'\nVEKT;'+d.wt+'\n\nAVSENDER;'+d.shipN+'\nMOTTAKER;'+d.conN+'\n\nVARELINJER:\nBESKRIVELSE;HS;ANTALL;VERDI\n';d.items.forEach(function(i){t+=i.desc+';'+i.hs+';'+i.qty+';'+i.value+'\n'})}else{t='TOLLDEKLARASJON\n===============\nReferanse: '+d.po+'\nDato: '+d.date+'\nTotalverdi: '+d.amt+' '+d.cur+'\nLeveringsbetingelse: '+d.inco+' '+d.del+'\nOpprinnelsesland: '+d.orig+'\nBruttovekt: '+d.wt+' kg\n\nAvsender:\n'+d.shipN+'\n'+d.shipA+'\n\nMottaker:\n'+d.conN+'\n'+d.conA+'\n'+d.conCity+'\n\nVarelinjer ('+d.items.length+'):\n'+'-'.repeat(50)+'\n';d.items.forEach(function(i,n){t+=(n+1)+'. '+i.desc+'\n   HS: '+i.hs+' | Antall: '+i.qty+' | Verdi: '+i.value+'\n'})}document.getElementById('exportPre').textContent=t}
+function updateExport(){
+  var d=getData();
+  var t='';
+  if(fmt==='sysped'){
+    t='SYSPED FORMAT\n============\n';
+    t+='PO\t'+d.po+'\nDATO\t'+d.date+'\nTOTAL\t'+d.amt+'\t'+d.cur+'\n';
+    t+='INCOTERMS\t'+d.inco+'\t'+d.del+'\nORIGIN\t'+d.orig+'\nVEKT\t'+d.wt+'\n\n';
+    t+='AVSENDER\t'+d.shipN+'\t'+d.shipC+'\n';
+    t+='MOTTAKER\t'+d.conN+'\n\n';
+    t+='VARELINJER ('+d.items.length+'):\nLINJE\tBESKRIVELSE\tHS\tANTALL\tPRIS\tVERDI\n';
+    d.items.forEach(function(it,i){t+=(i+1)+'\t'+it.desc+'\t'+it.hs+'\t'+it.qty+'\t'+it.price+'\t'+it.value+'\n'});
+  }else if(fmt==='emma'){
+    t='EMMA FORMAT\n===========\n';
+    t+='PO;'+d.po+'\nDATO;'+d.date+'\nTOTAL;'+d.amt+';'+d.cur+'\n';
+    t+='INCOTERMS;'+d.inco+';'+d.del+'\nORIGIN;'+d.orig+'\nVEKT;'+d.wt+'\n\n';
+    t+='AVSENDER;'+d.shipN+';'+d.shipC+'\n';
+    t+='MOTTAKER;'+d.conN+'\n\n';
+    t+='VARELINJER ('+d.items.length+'):\nLINJE;BESKRIVELSE;HS;ANTALL;PRIS;VERDI\n';
+    d.items.forEach(function(it,i){t+=(i+1)+';'+it.desc+';'+it.hs+';'+it.qty+';'+it.price+';'+it.value+'\n'});
+  }else{
+    t='TOLLDEKLARASJON\n===============\n\n';
+    t+='Referanse: '+d.po+'\n';
+    t+='Dato: '+d.date+'\n';
+    t+='Totalverdi: '+d.amt+' '+d.cur+'\n';
+    t+='Leveringsbetingelse: '+d.inco+' '+d.del+'\n';
+    t+='Opprinnelsesland: '+d.orig+'\n';
+    t+='Bruttovekt: '+d.wt+' kg\n';
+    t+='Dimensjoner: '+d.dim+'\n\n';
+    t+='Avsender:\n  '+d.shipN+'\n  '+d.shipA+'\n  '+d.shipC+'\n\n';
+    t+='Mottaker:\n  '+d.conN+'\n  '+d.conA+'\n  '+d.conCity+'\n\n';
+    t+='Varelinjer ('+d.items.length+'):\n';
+    t+='─'.repeat(60)+'\n';
+    d.items.forEach(function(it,i){
+      t+=(i+1)+'. '+it.desc+'\n';
+      t+='   HS: '+it.hs+' | Antall: '+it.qty+' | Verdi: '+it.value+'\n';
+    });
+  }
+  document.getElementById('exportPre').textContent=t;
+}
 
 document.addEventListener('input',function(){updateStats();updateExport()});
-updateStats();updateExport();
+updateStats();
+updateExport();
   </script>
 </body>
 </html>
