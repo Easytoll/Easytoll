@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EasyToll - Skann & Kopier til Tollsystem</title>
+  <title>EasyToll Pro - Smart Fortolling</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 50%,#312e81 100%);min-height:100vh}
@@ -13,20 +13,15 @@
     .logo-icon{font-size:36px}
     .logo-text{font-size:28px;font-weight:800;color:#1e3a8a}
     .logo-sub{font-size:12px;color:#64748b}
-    .badge{background:linear-gradient(135deg,#10b981,#059669);color:white;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700}
-    .workflow{background:#1e293b;color:white;padding:12px 24px}
-    .workflow-content{max-width:1400px;margin:0 auto;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-    .step{display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(255,255,255,0.1);border-radius:20px;font-size:13px}
-    .step.active{background:#3b82f6}
-    .step.done{background:#10b981}
-    .step-num{width:24px;height:24px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
-    .arrow{color:#64748b;font-size:18px}
+    .badge{background:linear-gradient(135deg,#f59e0b,#d97706);color:white;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700}
     .container{max-width:1400px;margin:0 auto;padding:24px}
     .grid{display:grid;grid-template-columns:380px 1fr;gap:24px}
     @media(max-width:1100px){.grid{grid-template-columns:1fr}}
     .card{background:white;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,0.2);overflow:hidden;margin-bottom:16px}
     .card-head{background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:white;padding:14px 18px}
     .card-head.green{background:linear-gradient(135deg,#059669 0%,#10b981 100%)}
+    .card-head.orange{background:linear-gradient(135deg,#d97706 0%,#f59e0b 100%)}
+    .card-head.red{background:linear-gradient(135deg,#dc2626 0%,#ef4444 100%)}
     .card-title{font-size:15px;font-weight:700}
     .card-body{padding:18px}
     .upload{border:3px dashed #cbd5e1;border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;transition:all 0.3s;background:#f8fafc}
@@ -44,29 +39,63 @@
     .progress-bar{height:6px;background:#e0f2fe;border-radius:3px;overflow:hidden}
     .progress-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#0284c7);width:0%;transition:width 0.3s}
     .progress-status{margin-top:5px;font-size:11px;color:#0369a1}
-    .method-badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:600;margin-top:6px}
-    .method-badge.direct{background:#d1fae5;color:#065f46}
-    .method-badge.ocr{background:#fef3c7;color:#92400e}
     .preview{margin-top:10px;display:none}
     .preview.active{display:block}
-    .preview img{max-width:100%;max-height:140px;border-radius:8px;border:2px solid #e2e8f0}
+    .preview img{max-width:100%;max-height:120px;border-radius:8px;border:2px solid #e2e8f0}
     #pdfCanvas{display:none}
     .btns{display:flex;gap:8px;margin-top:14px}
     .btn{flex:1;padding:10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all 0.2s}
     .btn-blue{background:#3b82f6;color:white}
     .btn-gray{background:#f1f5f9;color:#475569}
     .btn:hover{transform:translateY(-1px)}
-    .copy-btns{display:flex;flex-direction:column;gap:8px}
-    .copy-btn{padding:12px 14px;background:white;border:2px solid #10b981;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;transition:all 0.2s}
-    .copy-btn:hover{background:#10b981;color:white}
-    .summary{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-top:12px;display:none}
-    .summary.active{display:block}
-    .summary h4{font-size:12px;color:#166534;margin-bottom:8px}
-    .summary-list{font-size:11px;color:#166534}
-    .summary-list div{padding:2px 0;display:flex;justify-content:space-between}
-    .summary-list span{font-weight:600}
+    
+    /* Toll Summary Box */
+    .toll-summary{background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #f59e0b;border-radius:12px;padding:16px;margin-top:16px}
+    .toll-summary h3{font-size:14px;color:#92400e;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+    .toll-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(0,0,0,0.1);font-size:13px}
+    .toll-row:last-child{border-bottom:none;font-weight:700;font-size:14px;padding-top:10px}
+    .toll-row .label{color:#78350f}
+    .toll-row .value{color:#92400e;font-weight:600}
+    .toll-row.savings{background:#d1fae5;margin:8px -16px;padding:8px 16px;border-radius:0}
+    .toll-row.savings .label{color:#065f46}
+    .toll-row.savings .value{color:#059669}
+    
+    /* Warnings & Tips */
+    .alert-box{border-radius:10px;padding:12px;margin-top:12px;font-size:12px}
+    .alert-warning{background:#fef3c7;border:1px solid #fcd34d;color:#92400e}
+    .alert-success{background:#d1fae5;border:1px solid #6ee7b7;color:#065f46}
+    .alert-info{background:#dbeafe;border:1px solid #93c5fd;color:#1e40af}
+    .alert-danger{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b}
+    .alert-box strong{display:block;margin-bottom:4px}
+    
+    /* Items table with toll info */
+    .items-table{width:100%;border-collapse:collapse;font-size:10px}
+    .items-table th{background:#1e293b;color:white;padding:8px 4px;text-align:left;font-weight:600;font-size:9px;text-transform:uppercase;position:sticky;top:0}
+    .items-table td{padding:6px 4px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+    .items-table input{width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:4px;font-size:10px}
+    .items-table input.filled{background:#ecfdf5;border-color:#86efac}
+    .items-table tr.has-warning{background:#fef3c7}
+    .items-table tr.has-tip{background:#dbeafe}
+    
+    .toll-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700}
+    .toll-badge.free{background:#d1fae5;color:#065f46}
+    .toll-badge.low{background:#dbeafe;color:#1e40af}
+    .toll-badge.medium{background:#fef3c7;color:#92400e}
+    .toll-badge.high{background:#fee2e2;color:#991b1b}
+    
+    .item-tip{font-size:9px;color:#0369a1;margin-top:4px;padding:4px 6px;background:#f0f9ff;border-radius:4px}
+    .item-warning{font-size:9px;color:#92400e;margin-top:4px;padding:4px 6px;background:#fef3c7;border-radius:4px}
+    
+    .origin-select{padding:4px;border:1px solid #e2e8f0;border-radius:4px;font-size:10px;width:60px}
+    .origin-select.eu{background:#d1fae5;border-color:#6ee7b7}
+    .origin-select.fta{background:#dbeafe;border-color:#93c5fd}
+    .origin-select.full{background:#fee2e2;border-color:#fca5a5}
+    
+    .del-btn{background:#fee2e2;color:#dc2626;border:none;width:20px;height:20px;border-radius:4px;cursor:pointer;font-size:10px}
+    .add-btn{margin-top:8px;padding:6px 12px;font-size:11px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer}
+    
     .section{margin-bottom:18px}
-    .section-head{font-size:13px;font-weight:700;color:#1e293b;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #e2e8f0}
+    .section-head{font-size:13px;font-weight:700;color:#1e293b;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center}
     .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
     @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
     .form-group.span-2{grid-column:span 2}
@@ -74,86 +103,68 @@
     .input{width:100%;padding:8px 10px;border:2px solid #e2e8f0;border-radius:6px;font-size:12px;transition:all 0.2s}
     .input:focus{outline:none;border-color:#3b82f6}
     .input.filled{background:#ecfdf5;border-color:#86efac}
-    .items-box{background:#f8fafc;border-radius:10px;padding:12px;margin-top:10px}
-    .items-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-    .items-title{font-weight:600;color:#1e293b;font-size:12px}
-    .items-count{background:#3b82f6;color:white;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600}
-    .items-wrap{overflow-x:auto;max-height:350px}
-    .items-table{width:100%;border-collapse:collapse;font-size:10px;min-width:550px}
-    .items-table th{background:#1e293b;color:white;padding:7px 4px;text-align:left;font-weight:600;font-size:9px;text-transform:uppercase;position:sticky;top:0}
-    .items-table td{padding:3px;border-bottom:1px solid #e2e8f0}
-    .items-table input{width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:4px;font-size:10px}
-    .items-table input.filled{background:#ecfdf5;border-color:#86efac}
-    .del-btn{background:#fee2e2;color:#dc2626;border:none;width:20px;height:20px;border-radius:4px;cursor:pointer;font-size:10px}
-    .add-btn{margin-top:8px;padding:5px 10px;font-size:10px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer}
+    
     .tabs{display:flex;gap:4px;margin-bottom:14px;background:#f1f5f9;padding:4px;border-radius:8px}
     .tab{flex:1;padding:7px 10px;text-align:center;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;color:#64748b;transition:all 0.2s}
     .tab.active{background:white;color:#1e293b;box-shadow:0 2px 4px rgba(0,0,0,0.1)}
-    .formats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-    .format-btn{padding:10px 8px;background:#f8fafc;border:2px solid #e2e8f0;border-radius:8px;cursor:pointer;text-align:center;transition:all 0.2s}
-    .format-btn:hover{border-color:#3b82f6}
-    .format-btn.selected{border-color:#3b82f6;background:#eff6ff}
-    .format-name{font-weight:700;font-size:11px;color:#1e293b}
-    .format-desc{font-size:9px;color:#64748b}
-    .code-box{background:#1e293b;border-radius:8px;padding:12px;margin-top:10px;max-height:180px;overflow:auto}
-    .code-box pre{font-family:'Monaco','Consolas',monospace;font-size:10px;color:#94a3b8;white-space:pre-wrap;word-break:break-all;line-height:1.4;margin:0}
-    .big-btn{width:100%;padding:14px;background:linear-gradient(135deg,#10b981,#059669);color:white;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s}
-    .big-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(16,185,129,0.4)}
-    .big-btn.copied{background:#065f46}
+    
+    .copy-btns{display:flex;flex-direction:column;gap:8px}
+    .copy-btn{padding:12px 14px;background:white;border:2px solid #10b981;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;transition:all 0.2s}
+    .copy-btn:hover{background:#10b981;color:white}
+    
+    .alert{padding:10px 12px;border-radius:8px;font-size:11px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;display:none;margin-top:10px}
+    .alert.show{display:block}
+    
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
     .stat{text-align:center;padding:12px 8px;background:rgba(255,255,255,0.1);border-radius:10px}
     .stat-val{font-size:18px;font-weight:700;color:white}
     .stat-lbl{font-size:10px;color:rgba(255,255,255,0.7);text-transform:uppercase}
-    .alert{padding:10px 12px;border-radius:8px;font-size:11px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;display:none;margin-top:10px}
-    .alert.show{display:block}
+    .stat.highlight{background:rgba(245,158,11,0.3);border:1px solid rgba(245,158,11,0.5)}
+    
+    .fta-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px;background:#f8fafc;border-radius:8px;font-size:10px}
+    .fta-item{display:flex;align-items:center;gap:4px}
+    .fta-dot{width:10px;height:10px;border-radius:50%}
+    .fta-dot.eu{background:#10b981}
+    .fta-dot.fta{background:#3b82f6}
+    .fta-dot.full{background:#ef4444}
+    
     .footer{text-align:center;padding:20px;color:rgba(255,255,255,0.6);font-size:11px}
     .hidden{display:none!important}
-    .debug-box{background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:10px;margin-top:10px;font-size:10px;max-height:150px;overflow:auto;display:none}
-    .debug-box.active{display:block}
-    .debug-box pre{white-space:pre-wrap;word-break:break-all;color:#854d0e}
+    
+    .items-wrap{max-height:400px;overflow:auto}
   </style>
 </head>
 <body>
   <header class="header">
     <div class="header-content">
       <div class="logo">
-        <span class="logo-icon">📋</span>
+        <span class="logo-icon">🛃</span>
         <div>
-          <div class="logo-text">EasyToll</div>
-          <div class="logo-sub">Skann faktura → Kopier til tollsystem</div>
+          <div class="logo-text">EasyToll Pro</div>
+          <div class="logo-sub">Smart fortolling med tollrådgivning</div>
         </div>
       </div>
-      <div class="badge">⚡ Direkte PDF-lesing</div>
+      <div class="badge">💡 Spar toll med riktig klassifisering</div>
     </div>
   </header>
-
-  <div class="workflow">
-    <div class="workflow-content">
-      <div class="step active" id="step1"><span class="step-num">1</span>Last opp</div>
-      <span class="arrow">→</span>
-      <div class="step" id="step2"><span class="step-num">2</span>Sjekk data</div>
-      <span class="arrow">→</span>
-      <div class="step" id="step3"><span class="step-num">3</span>Kopier</div>
-    </div>
-  </div>
 
   <div class="container">
     <div class="stats">
       <div class="stat"><div class="stat-val" id="statItems">0</div><div class="stat-lbl">Varelinjer</div></div>
-      <div class="stat"><div class="stat-val" id="statWeight">0 kg</div><div class="stat-lbl">Vekt</div></div>
-      <div class="stat"><div class="stat-val" id="statValue">0</div><div class="stat-lbl">Verdi</div></div>
-      <div class="stat"><div class="stat-val" id="statStatus">⏳</div><div class="stat-lbl">Status</div></div>
+      <div class="stat"><div class="stat-val" id="statValue">0</div><div class="stat-lbl">Vareverdi</div></div>
+      <div class="stat highlight"><div class="stat-val" id="statToll">0</div><div class="stat-lbl">Beregnet toll</div></div>
+      <div class="stat"><div class="stat-val" id="statSavings">0</div><div class="stat-lbl">Mulig besparelse</div></div>
     </div>
 
     <div class="grid">
       <div>
         <div class="card">
-          <div class="card-head"><div class="card-title">📄 1. Last opp faktura</div></div>
+          <div class="card-head"><div class="card-title">📄 Last opp faktura</div></div>
           <div class="card-body">
             <div class="upload" id="uploadZone">
               <div class="upload-icon">📄</div>
               <div class="upload-title">Dra faktura hit</div>
-              <div class="upload-hint">PDF (beste), PNG eller JPG</div>
+              <div class="upload-hint">PDF (anbefalt), PNG eller JPG</div>
             </div>
             <input type="file" id="fileInput" accept="image/*,.pdf,application/pdf">
             <div class="progress" id="progressBox">
@@ -161,12 +172,8 @@
               <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
               <div class="progress-status" id="progressStatus">Starter...</div>
             </div>
-            <div class="preview" id="previewBox">
-              <img id="previewImg" alt="">
-              <div id="methodBadge"></div>
-            </div>
+            <div class="preview" id="previewBox"><img id="previewImg" alt=""></div>
             <canvas id="pdfCanvas"></canvas>
-            <div class="summary" id="summary"><h4>✅ Funnet:</h4><div class="summary-list" id="summaryList"></div></div>
             <div class="btns">
               <button class="btn btn-blue" id="demoBtn">🎯 Demo</button>
               <button class="btn btn-gray" id="resetBtn">🔄 Nullstill</button>
@@ -174,50 +181,116 @@
           </div>
         </div>
 
+        <!-- Toll Summary -->
         <div class="card">
-          <div class="card-head green"><div class="card-title">📋 3. Kopier til tollsystem</div></div>
+          <div class="card-head orange"><div class="card-title">💰 Tollberegning</div></div>
+          <div class="card-body">
+            <div class="toll-summary" id="tollSummary">
+              <h3>📊 Sammendrag</h3>
+              <div class="toll-row"><span class="label">Vareverdi:</span><span class="value" id="sumValue">0 USD</span></div>
+              <div class="toll-row"><span class="label">Frakt + forsikring:</span><span class="value" id="sumFreight">0 NOK</span></div>
+              <div class="toll-row"><span class="label">Tollgrunnlag:</span><span class="value" id="sumBase">0 NOK</span></div>
+              <div class="toll-row"><span class="label">Beregnet toll:</span><span class="value" id="sumToll">0 NOK</span></div>
+              <div class="toll-row savings" id="savingsRow" style="display:none">
+                <span class="label">💡 Mulig besparelse:</span>
+                <span class="value" id="sumSavings">0 NOK</span>
+              </div>
+              <div class="toll-row"><span class="label">MVA (25%):</span><span class="value" id="sumMva">0 NOK</span></div>
+              <div class="toll-row"><span class="label"><strong>TOTALT Å BETALE:</strong></span><span class="value" id="sumTotal">0 NOK</span></div>
+            </div>
+            
+            <div id="alertsContainer"></div>
+          </div>
+        </div>
+
+        <!-- Copy Panel -->
+        <div class="card">
+          <div class="card-head green"><div class="card-title">📋 Kopier til Timpex</div></div>
           <div class="card-body">
             <div class="copy-btns">
-              <button class="copy-btn" onclick="copyAll()"><span>📋 Kopier ALT</span><span>→</span></button>
-              <button class="copy-btn" onclick="copyHeader()"><span>📄 Kun header</span><span>→</span></button>
+              <button class="copy-btn" onclick="copyTimpex()"><span>📋 Kopier til Timpex</span><span>→</span></button>
+              <button class="copy-btn" onclick="copyAll()"><span>📄 Kopier alt</span><span>→</span></button>
               <button class="copy-btn" onclick="copyItems()"><span>📦 Kun varelinjer</span><span>→</span></button>
-              <button class="copy-btn" onclick="copyHS()"><span>🏷️ Kun HS-koder</span><span>→</span></button>
             </div>
-            <div class="alert" id="copyAlert">✅ Kopiert! Lim inn med Ctrl+V / Cmd+V</div>
+            <div class="alert" id="copyAlert">✅ Kopiert! Lim inn med Ctrl+V</div>
           </div>
         </div>
       </div>
 
       <div>
         <div class="card">
-          <div class="card-head"><div class="card-title">📝 2. Kontroller data</div></div>
+          <div class="card-head"><div class="card-title">📝 Deklarasjon med tollrådgivning</div></div>
           <div class="card-body">
             <div class="tabs">
-              <div class="tab active" data-tab="main">Hovedinfo</div>
+              <div class="tab active" data-tab="items">Varelinjer & Toll</div>
+              <div class="tab" data-tab="main">Hovedinfo</div>
               <div class="tab" data-tab="parties">Parter</div>
-              <div class="tab" data-tab="items">Varelinjer</div>
-              <div class="tab" data-tab="export">Eksport</div>
             </div>
 
-            <div class="tab-content" id="tab-main">
+            <div class="tab-content" id="tab-items">
+              <div class="section">
+                <div class="section-head">
+                  <span>📦 Varelinjer med tollanalyse</span>
+                  <span style="font-size:11px;color:#64748b" id="itemCount">0 varer</span>
+                </div>
+                
+                <div class="fta-legend">
+                  <div class="fta-item"><div class="fta-dot eu"></div> EU/EØS = 0% toll</div>
+                  <div class="fta-item"><div class="fta-dot fta"></div> Frihandelsavtale = 0% toll</div>
+                  <div class="fta-item"><div class="fta-dot full"></div> Full toll</div>
+                </div>
+                
+                <div class="items-wrap" style="margin-top:12px">
+                  <table class="items-table">
+                    <thead>
+                      <tr>
+                        <th style="width:25px">#</th>
+                        <th style="min-width:120px">Beskrivelse</th>
+                        <th style="width:85px">HS-kode</th>
+                        <th style="width:55px">Oppr.</th>
+                        <th style="width:40px">Ant</th>
+                        <th style="width:60px">Verdi</th>
+                        <th style="width:50px">Toll%</th>
+                        <th style="width:55px">Toll</th>
+                        <th style="width:22px"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="itemsBody"></tbody>
+                  </table>
+                </div>
+                <button class="add-btn" onclick="addRow()">➕ Legg til varelinje</button>
+              </div>
+            </div>
+
+            <div class="tab-content hidden" id="tab-main">
               <div class="section">
                 <div class="section-head">📄 Faktura</div>
                 <div class="form-grid">
                   <div class="form-group"><label class="label">PO / Ordrenummer</label><input type="text" class="input" id="poNumber"></div>
-                  <div class="form-group"><label class="label">Servicenummer</label><input type="text" class="input" id="serviceNumber"></div>
-                  <div class="form-group"><label class="label">Dato</label><input type="date" class="input" id="invDate"></div>
+                  <div class="form-group"><label class="label">Fakturadato</label><input type="date" class="input" id="invDate"></div>
                   <div class="form-group"><label class="label">Totalbeløp</label><input type="text" class="input" id="invAmount"></div>
-                  <div class="form-group"><label class="label">Valuta</label><select class="input" id="invCurrency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="NOK">NOK</option></select></div>
-                  <div class="form-group"><label class="label">Incoterms</label><select class="input" id="incoterms"><option value="">Velg...</option><option value="EXW">EXW</option><option value="FCA">FCA</option><option value="DAP">DAP</option><option value="DDP">DDP</option><option value="FOB">FOB</option><option value="CIF">CIF</option></select></div>
-                </div>
-              </div>
-              <div class="section">
-                <div class="section-head">🚚 Transport</div>
-                <div class="form-grid">
-                  <div class="form-group"><label class="label">Leveringssted</label><input type="text" class="input" id="deliveryPlace"></div>
-                  <div class="form-group"><label class="label">Opprinnelsesland</label><input type="text" class="input" id="originCountry" maxlength="2" style="text-transform:uppercase" placeholder="US, DE, CN..."></div>
-                  <div class="form-group"><label class="label">Total vekt (kg)</label><input type="text" class="input" id="totalWeight"></div>
-                  <div class="form-group"><label class="label">Dimensjoner</label><input type="text" class="input" id="dimensions" placeholder="L x B x H cm"></div>
+                  <div class="form-group"><label class="label">Valuta</label>
+                    <select class="input" id="invCurrency">
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                      <option value="GBP">GBP</option>
+                      <option value="NOK">NOK</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label class="label">Valutakurs</label><input type="number" step="0.01" class="input" id="exchangeRate" value="10.50"></div>
+                  <div class="form-group"><label class="label">Incoterms</label>
+                    <select class="input" id="incoterms">
+                      <option value="">Velg...</option>
+                      <option value="EXW">EXW</option>
+                      <option value="FCA">FCA</option>
+                      <option value="DAP">DAP</option>
+                      <option value="DDP">DDP</option>
+                      <option value="FOB">FOB</option>
+                      <option value="CIF">CIF</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label class="label">Frakt (NOK)</label><input type="number" class="input" id="freightCost" value="0"></div>
+                  <div class="form-group"><label class="label">Forsikring (NOK)</label><input type="number" class="input" id="insuranceCost" value="0"></div>
                 </div>
               </div>
             </div>
@@ -237,119 +310,150 @@
                   <div class="form-group span-2"><label class="label">Firmanavn</label><input type="text" class="input" id="consigneeName"></div>
                   <div class="form-group span-2"><label class="label">Adresse</label><input type="text" class="input" id="consigneeAddress"></div>
                   <div class="form-group"><label class="label">Postnr / By</label><input type="text" class="input" id="consigneeCity"></div>
-                  <div class="form-group"><label class="label">Kontaktperson</label><input type="text" class="input" id="consigneeContact"></div>
+                  <div class="form-group"><label class="label">Org.nr</label><input type="text" class="input" id="consigneeOrg"></div>
                 </div>
               </div>
             </div>
 
-            <div class="tab-content hidden" id="tab-items">
-              <div class="items-head"><span class="items-title">📦 Varelinjer</span><span class="items-count" id="itemCount">0</span></div>
-              <div class="items-box">
-                <div class="items-wrap">
-                  <table class="items-table">
-                    <thead><tr><th>#</th><th>Beskrivelse</th><th style="width:85px">HS-kode</th><th style="width:40px">Ant</th><th style="width:55px">Pris</th><th style="width:60px">Verdi</th><th style="width:22px"></th></tr></thead>
-                    <tbody id="itemsBody"><tr data-row="1"><td>1</td><td><input type="text" id="item1_desc"></td><td><input type="text" id="item1_hs"></td><td><input type="number" id="item1_qty" value="1"></td><td><input type="number" id="item1_price" step="0.01"></td><td><input type="number" id="item1_value" step="0.01"></td><td><button class="del-btn" onclick="delRow(1)">✕</button></td></tr></tbody>
-                  </table>
-                </div>
-                <button class="add-btn" onclick="addRow()">➕ Legg til</button>
-              </div>
-            </div>
-
-            <div class="tab-content hidden" id="tab-export">
-              <div class="section-head">📤 Eksportformat</div>
-              <div class="formats" id="formats">
-                <div class="format-btn selected" data-format="sysped"><div class="format-name">Sysped</div><div class="format-desc">Tab-separert</div></div>
-                <div class="format-btn" data-format="emma"><div class="format-name">Emma</div><div class="format-desc">Semikolon</div></div>
-                <div class="format-btn" data-format="generic"><div class="format-name">Generelt</div><div class="format-desc">Standard</div></div>
-              </div>
-              <div class="code-box"><pre id="exportPre">Fyll ut skjema...</pre></div>
-              <button class="big-btn" onclick="copyExport()">📋 KOPIER TIL UTKLIPPSTAVLE</button>
-            </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="footer">EasyToll - Effektiv fortolling | PDF-tekst leses direkte for best nøyaktighet</div>
+    <div class="footer">EasyToll Pro - Smart fortolling | Tollsatser er veiledende - sjekk alltid toll.no for gjeldende satser</div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
-if(typeof pdfjsLib!=='undefined')pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-var fmt='sysped',rowCnt=1;
-var uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput'),progressBox=document.getElementById('progressBox'),previewBox=document.getElementById('previewBox'),pdfCanvas=document.getElementById('pdfCanvas');
+// ============================================
+// TOLL DATABASE - Vanlige HS-koder og satser
+// ============================================
+var tollRates = {
+  // Kapittel 39 - Plast
+  '3923': { rate: 6.5, desc: 'Plastemballasje', tips: 'Kan være 0% hvis del av maskin/verktøy' },
+  '3926': { rate: 6.5, desc: 'Plastvarer', tips: null },
+  
+  // Kapittel 40 - Gummi
+  '4016': { rate: 3.0, desc: 'Gummivarer', tips: 'O-ringer til maskiner kan være 0%' },
+  
+  // Kapittel 73 - Jern og stål
+  '7312': { rate: 3.7, desc: 'Ståltau/kabler', tips: null },
+  '7318': { rate: 3.7, desc: 'Skruer, bolter, muttere', tips: 'Kan være 0% hvis del av maskin' },
+  
+  // Kapittel 82 - Verktøy
+  '8204': { rate: 2.7, desc: 'Håndverktøy', tips: null },
+  '8205': { rate: 2.7, desc: 'Håndverktøy', tips: null },
+  '8207': { rate: 2.7, desc: 'Verktøy til maskiner', tips: 'Sjekk om det er reservedel' },
+  
+  // Kapittel 84 - Maskiner
+  '8412': { rate: 0, desc: 'Motorer og kraftmaskiner', tips: null },
+  '8467': { rate: 2.7, desc: 'Elektroverktøy', tips: null },
+  '8479': { rate: 0, desc: 'Maskiner', tips: 'Ofte tollfritt!' },
+  '8481': { rate: 2.7, desc: 'Ventiler og kraner', tips: null },
+  
+  // Kapittel 85 - Elektrisk
+  '8542': { rate: 0, desc: 'Elektroniske kretser', tips: 'ITA-avtale = 0% toll' },
+  
+  // Kapittel 90 - Instrumenter
+  '9026': { rate: 0, desc: 'Måleinstrumenter', tips: 'Ofte tollfritt!' },
+  '9031': { rate: 0, desc: 'Måleinstrumenter', tips: 'Ofte tollfritt!' },
+  
+  // Kapittel 96 - Diverse
+  '9603': { rate: 3.7, desc: 'Børster', tips: null }
+};
 
-function setStep(n){document.querySelectorAll('.step').forEach(function(s,i){s.classList.remove('active','done');if(i+1<n)s.classList.add('done');if(i+1===n)s.classList.add('active')})}
+// Frihandelsavtaler - land med 0% toll
+var ftaCountries = {
+  // EU/EØS
+  'AT': 'EU', 'BE': 'EU', 'BG': 'EU', 'HR': 'EU', 'CY': 'EU', 'CZ': 'EU',
+  'DK': 'EU', 'EE': 'EU', 'FI': 'EU', 'FR': 'EU', 'DE': 'EU', 'GR': 'EU',
+  'HU': 'EU', 'IE': 'EU', 'IT': 'EU', 'LV': 'EU', 'LT': 'EU', 'LU': 'EU',
+  'MT': 'EU', 'NL': 'EU', 'PL': 'EU', 'PT': 'EU', 'RO': 'EU', 'SK': 'EU',
+  'SI': 'EU', 'ES': 'EU', 'SE': 'EU',
+  // EØS
+  'IS': 'EU', 'LI': 'EU',
+  // EFTA
+  'CH': 'FTA',
+  // Frihandelsavtaler
+  'GB': 'FTA', // UK
+  'CA': 'FTA', // Canada
+  'MX': 'FTA', // Mexico (via EFTA)
+  'SG': 'FTA', // Singapore
+  'KR': 'FTA', // Sør-Korea
+  'JP': 'FTA', // Japan
+  'TR': 'FTA', // Tyrkia (delvis)
+};
 
-document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.add('hidden')});t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden')})});
+var rowCnt = 0;
 
-document.getElementById('formats').addEventListener('click',function(e){var b=e.target.closest('.format-btn');if(b){document.querySelectorAll('.format-btn').forEach(function(x){x.classList.remove('selected')});b.classList.add('selected');fmt=b.dataset.format;updateExport()}});
+// Initialize PDF.js
+if(typeof pdfjsLib!=='undefined') pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-uploadZone.addEventListener('click',function(){fileInput.click()});
-uploadZone.addEventListener('dragover',function(e){e.preventDefault();uploadZone.style.borderColor='#3b82f6'});
-uploadZone.addEventListener('dragleave',function(){uploadZone.style.borderColor=''});
-uploadZone.addEventListener('drop',function(e){e.preventDefault();uploadZone.style.borderColor='';if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
-fileInput.addEventListener('change',function(){if(fileInput.files[0])handleFile(fileInput.files[0])});
+// DOM Elements
+var uploadZone = document.getElementById('uploadZone');
+var fileInput = document.getElementById('fileInput');
+var progressBox = document.getElementById('progressBox');
+var previewBox = document.getElementById('previewBox');
+var pdfCanvas = document.getElementById('pdfCanvas');
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.tab-content').forEach(function(c){c.classList.add('hidden')});
+    t.classList.add('active');
+    document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
+  });
+});
+
+// File upload
+uploadZone.addEventListener('click', function(){ fileInput.click() });
+uploadZone.addEventListener('dragover', function(e){ e.preventDefault(); uploadZone.style.borderColor='#3b82f6' });
+uploadZone.addEventListener('dragleave', function(){ uploadZone.style.borderColor='' });
+uploadZone.addEventListener('drop', function(e){ e.preventDefault(); uploadZone.style.borderColor=''; if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]) });
+fileInput.addEventListener('change', function(){ if(fileInput.files[0]) handleFile(fileInput.files[0]) });
 
 function handleFile(f){
   uploadZone.classList.add('has-file');
-  setStep(2);
-  var isPDF=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf');
-  if(isPDF){
-    processPDFDirect(f);
-  }else if(f.type.match(/image\//)){
-    processImg(f);
-  }
+  var isPDF = f.type==='application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+  if(isPDF) processPDF(f);
+  else if(f.type.match(/image\//)) processImg(f);
 }
 
-// NEW: Read PDF text directly first
-function processPDFDirect(f){
+function processPDF(f){
   progressBox.classList.add('active');
   setProg(5,'Leser PDF...');
-  document.getElementById('progressTitle').textContent='Leser PDF direkte...';
   
-  var reader=new FileReader();
-  reader.onload=function(e){
-    var arr=new Uint8Array(e.target.result);
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var arr = new Uint8Array(e.target.result);
     setProg(15,'Åpner dokument...');
     
     pdfjsLib.getDocument(arr).promise.then(function(pdf){
-      setProg(25,'Henter sider...');
-      var numPages=pdf.numPages;
-      var textPromises=[];
+      setProg(25,'Henter tekst...');
+      var numPages = pdf.numPages;
+      var textPromises = [];
       
-      // Get text from all pages
-      for(var i=1;i<=Math.min(numPages,3);i++){
+      for(var i=1; i<=Math.min(numPages,5); i++){
         textPromises.push(getPageText(pdf,i));
       }
       
       Promise.all(textPromises).then(function(pageTexts){
-        var fullText=pageTexts.join('\n');
-        setProg(50,'Analyserer tekst...');
+        var fullText = pageTexts.join('\n');
+        setProg(50,'Analyserer...');
         
-        console.log('PDF Direct Text (',fullText.length,'chars):');
-        console.log(fullText);
+        console.log('PDF Text:',fullText);
         
-        // Check if we got meaningful text
-        if(fullText.length>100 && hasUsefulContent(fullText)){
-          // Good! Use direct text
-          setProg(80,'Ekstraherer data...');
-          document.getElementById('methodBadge').innerHTML='<span class="method-badge direct">✓ Direkte PDF-lesing</span>';
+        if(fullText.length > 100){
           extract(fullText);
+          renderPreview(pdf);
           finishProcessing();
-        }else{
-          // Fall back to OCR
-          setProg(50,'Lite tekst funnet, bruker OCR...');
-          document.getElementById('progressTitle').textContent='Bruker OCR...';
+        } else {
+          // Fallback to OCR
+          setProg(50,'Bruker OCR...');
           renderAndOCR(pdf);
         }
-        
-        // Also render preview
-        renderPreview(pdf);
       });
-    }).catch(function(err){
-      console.error('PDF error:',err);
-      setProg(0,'Feil ved lesing av PDF');
     });
   };
   reader.readAsArrayBuffer(f);
@@ -357,19 +461,10 @@ function processPDFDirect(f){
 
 function getPageText(pdf,pageNum){
   return pdf.getPage(pageNum).then(function(page){
-    return page.getTextContent().then(function(textContent){
-      return textContent.items.map(function(item){
-        return item.str;
-      }).join(' ');
+    return page.getTextContent().then(function(tc){
+      return tc.items.map(function(i){ return i.str }).join(' ');
     });
   });
-}
-
-function hasUsefulContent(text){
-  // Check if text has useful invoice content
-  var hasNumbers=text.match(/\d{4,}/g);
-  var hasKeywords=/invoice|faktura|order|total|amount|hs\s*code|consignee|shipper/i.test(text);
-  return hasNumbers && hasNumbers.length>2 && hasKeywords;
 }
 
 function renderPreview(pdf){
@@ -396,7 +491,6 @@ function renderAndOCR(pdf){
     page.render({canvasContext:ctx,viewport:vp}).promise.then(function(){
       document.getElementById('previewImg').src=pdfCanvas.toDataURL('image/png');
       previewBox.classList.add('active');
-      document.getElementById('methodBadge').innerHTML='<span class="method-badge ocr">OCR brukt</span>';
       runOCR(pdfCanvas);
     });
   });
@@ -404,13 +498,11 @@ function renderAndOCR(pdf){
 
 function processImg(f){
   progressBox.classList.add('active');
-  document.getElementById('progressTitle').textContent='Bruker OCR...';
   setProg(10,'Leser bilde...');
   var reader=new FileReader();
   reader.onload=function(e){
     document.getElementById('previewImg').src=e.target.result;
     previewBox.classList.add('active');
-    document.getElementById('methodBadge').innerHTML='<span class="method-badge ocr">OCR brukt</span>';
     setProg(30,'Starter OCR...');
     runOCR(f);
   };
@@ -426,7 +518,6 @@ function runOCR(src){
       }
     }
   }).then(function(res){
-    console.log('OCR Text:',res.data.text);
     extract(res.data.text);
     finishProcessing();
   });
@@ -436,9 +527,7 @@ function finishProcessing(){
   setProg(100,'Ferdig!');
   setTimeout(function(){
     progressBox.classList.remove('active');
-    setStep(3);
-    updateStats();
-    updateExport();
+    calculateToll();
   },500);
 }
 
@@ -448,146 +537,86 @@ function setProg(p,s){
 }
 
 function extract(txt){
-  console.log('Extracting from text, length:',txt.length);
-  var found=[];
+  console.log('Extracting...');
   
-  // Clean up text - normalize whitespace
-  txt=txt.replace(/\s+/g,' ');
+  // Clean text
+  txt = txt.replace(/\s+/g,' ');
   
-  // PO Number - more patterns
-  var po=txt.match(/(?:PURCHASE\s*ORDER\s*(?:NO\.?|NUMBER)?|P\.?O\.?\s*(?:NO\.?|#)?)\s*[:\s]*([A-Z0-9\-]+)/i);
-  if(po){setF('poNumber',po[1]);found.push(['PO',po[1]])}
+  // PO Number
+  var po=txt.match(/(?:PURCHASE\s*ORDER\s*(?:NO\.?)?|P\.?O\.?)\s*[:\s#]*([A-Z0-9\-]+)/i);
+  if(po) setF('poNumber',po[1]);
   
-  // Service Number
-  var svc=txt.match(/(?:SERVICE\s*(?:NUMBER|NO\.?|#))\s*[:\s]*([A-Z0-9\-]+)/i);
-  if(svc){setF('serviceNumber',svc[1]);found.push(['Service',svc[1]])}
-  
-  // Date - multiple formats
+  // Date
   var dt=txt.match(/(?:DATE|DATO)\s*[:\s]*(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/i);
-  if(!dt)dt=txt.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
-  if(dt){
-    var ds=dt[3]+'-'+dt[2].padStart(2,'0')+'-'+dt[1].padStart(2,'0');
-    setF('invDate',ds);
-    found.push(['Dato',dt[1]+'/'+dt[2]+'/'+dt[3]]);
-  }
+  if(dt) setF('invDate',dt[3]+'-'+dt[2].padStart(2,'0')+'-'+dt[1].padStart(2,'0'));
   
-  // Total amount - look for TOTAL with currency
+  // Total
   var tot=txt.match(/TOTAL\s*(?:USD|EUR|GBP|NOK)?\s*[\$€£]?\s*([\d,]+\.?\d*)/i);
-  if(tot){
-    var amt=tot[1].replace(/,/g,'');
-    setF('invAmount',amt);
-    found.push(['Total',amt]);
-  }
+  if(tot) setF('invAmount',tot[1].replace(/,/g,''));
   
   // Currency
-  if(/USD|\$\s*[\d,]/i.test(txt))setF('invCurrency','USD');
-  else if(/EUR|€/i.test(txt))setF('invCurrency','EUR');
-  else if(/GBP|£/i.test(txt))setF('invCurrency','GBP');
-  else if(/NOK|kr\s*[\d,]/i.test(txt))setF('invCurrency','NOK');
+  if(/USD|\$/i.test(txt)) setF('invCurrency','USD');
+  else if(/EUR|€/i.test(txt)) setF('invCurrency','EUR');
+  else if(/GBP|£/i.test(txt)) setF('invCurrency','GBP');
   
   // Incoterms
-  var inco=txt.match(/(?:INCOTERMS?)\s*[:\s]*(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\s+([A-ZÆØÅ][A-ZÆØÅa-zæøå]*)/i);
-  if(!inco)inco=txt.match(/\b(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\s+([A-ZÆØÅ][A-ZÆØÅa-zæøå]+)/i);
-  if(inco){
-    setF('incoterms',inco[1].toUpperCase());
-    setF('deliveryPlace',inco[2]);
-    found.push(['Incoterms',inco[1].toUpperCase()+' '+inco[2]]);
-  }
+  var inco=txt.match(/\b(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\b/i);
+  if(inco) setF('incoterms',inco[1].toUpperCase());
+  
+  // Shipper
+  var sh=txt.match(/(?:SHIPPED\s*BY)\s*[:\s]*([^\n,]+)/i);
+  if(sh) setF('shipperName',sh[1].trim());
   
   // Ship From
   var sf=txt.match(/(?:SHIP\s*FROM)\s*[:\s]*([A-Z]{2,})/i);
-  if(sf){var cc=mapC(sf[1]);setF('shipperCountry',cc);found.push(['Fra',cc])}
-  
-  // Shipped By - get full company name
-  var sh=txt.match(/(?:SHIPPED\s*BY)\s*[:\s]*([^,\n]+)/i);
-  if(sh)setF('shipperName',sh[1].trim());
+  if(sf) setF('shipperCountry',mapC(sf[1]));
   
   // Consignee
   var cn=txt.match(/(?:CONSIGNEE)\s*[:\s]*([^\n,]+)/i);
-  if(cn){setF('consigneeName',cn[1].trim());found.push(['Mottaker',cn[1].trim()])}
+  if(cn) setF('consigneeName',cn[1].trim());
   
-  // Ship To (alternative for consignee)
-  if(!cn){
-    var st=txt.match(/(?:SHIP\s*TO)\s*[:\s]*([^\n,]+)/i);
-    if(st){setF('consigneeName',st[1].trim());found.push(['Mottaker',st[1].trim()])}
-  }
+  // Origin
+  var or=txt.match(/(?:COUNTRY\s*OF\s*ORIGI?N)\s*[:\s]*([A-Z]{2,})/i);
+  var defaultOrigin = or ? mapC(or[1]) : 'US';
   
-  // Weight - multiple patterns
-  var wt=txt.match(/(?:WEIGHT|GROSS\s*WEIGHT|TOTAL\s*WEIGHT)\s*[:\s]*(\d+(?:[.,]\d+)?)\s*(?:Kg|kg|KG)/i);
-  if(wt){setF('totalWeight',wt[1].replace(',','.'));found.push(['Vekt',wt[1]+' kg'])}
-  
-  // Dimensions
-  var dm=txt.match(/(?:DIMENSION|DIMENSIONS?|SIZE)\s*[:\s]*(\d+\s*[xX×]\s*\d+\s*[xX×]\s*\d+)\s*(?:cm)?/i);
-  if(dm)setF('dimensions',dm[1].replace(/[xX×]/g,' x '));
-  
-  // Country of Origin
-  var or=txt.match(/(?:COUNTRY\s*OF\s*ORIGI?N|ORIGIN)\s*[:\s]*([A-Z]{2,})/i);
-  if(or){var oc=mapC(or[1]);setF('originCountry',oc);found.push(['Opprinnelse',oc])}
-  
-  // Extract items - IMPROVED for direct PDF text
-  var items=extractItems(txt);
-  if(items.length>0){
-    popItems(items);
-    found.push(['Varelinjer',items.length+' stk']);
-  }
-  
-  showSummary(found);
+  // Extract items
+  var items = extractItems(txt, defaultOrigin);
+  if(items.length > 0) populateItems(items);
 }
 
-function extractItems(txt){
-  var items=[];
+function extractItems(txt, defaultOrigin){
+  var items = [];
   
-  // Method 1: Look for lines with HS CODE pattern
-  var hsPattern=/(\d+)\s+(\d+)\s+([^H]+?)HS\s*CODE\s*[:\s]*(\d{8,10})\s+([\d.,]+)\s+([\d.,]+)/gi;
+  // Method 1: Look for HS CODE pattern with context
+  var pattern = /(\d+)\s+(\d+)\s+([^H]+?)HS\s*CODE\s*[:\s]*(\d{8,10})\s+([\d.,]+)\s+([\d.,]+)/gi;
   var match;
-  while((match=hsPattern.exec(txt))!==null){
+  while((match = pattern.exec(txt)) !== null){
     items.push({
-      desc:match[3].trim(),
-      hs:match[4],
-      qty:match[2],
-      price:cleanNum(match[5]),
-      value:cleanNum(match[6])
+      desc: match[3].trim(),
+      hs: match[4],
+      origin: defaultOrigin,
+      qty: match[2],
+      value: cleanNum(match[6])
     });
   }
   
-  // Method 2: Split by HS CODE and parse
-  if(items.length===0){
-    var parts=txt.split(/HS\s*CODE\s*[:\s]*/i);
-    for(var i=1;i<parts.length;i++){
-      var hsMatch=parts[i].match(/^(\d{8,10})/);
+  // Method 2: Split by HS CODE
+  if(items.length === 0){
+    var parts = txt.split(/HS\s*CODE\s*[:\s]*/i);
+    for(var i=1; i<parts.length; i++){
+      var hsMatch = parts[i].match(/^(\d{8,10})/);
       if(hsMatch){
-        var hs=hsMatch[1];
-        // Look back in previous part for description
-        var prevPart=parts[i-1];
-        var descMatch=prevPart.match(/(\d+)\s+([A-Za-z][A-Za-z0-9\s\-\/\"\'\(\)\.]+?)\s*$/);
-        // Look forward for values
-        var valMatch=parts[i].match(/(\d{8,10})\s+([\d.,]+)\s+([\d.,]+)/);
+        var hs = hsMatch[1];
+        var prevPart = parts[i-1];
+        var descMatch = prevPart.match(/(\d+)\s+([A-Za-z][^\d]{3,50}?)\s*$/);
+        var valMatch = parts[i].match(/(\d{8,10})\s+([\d.,]+)\s+([\d.,]+)/);
         
         items.push({
-          desc:descMatch?descMatch[2].trim():'Vare '+(i),
-          hs:hs,
-          qty:descMatch?descMatch[1]:'1',
-          price:valMatch?cleanNum(valMatch[2]):'',
-          value:valMatch?cleanNum(valMatch[3]):''
-        });
-      }
-    }
-  }
-  
-  // Method 3: Look for standalone HS codes with surrounding context
-  if(items.length===0){
-    var lines=txt.split(/[\n\r]+/);
-    for(var i=0;i<lines.length;i++){
-      var line=lines[i];
-      var hsMatch=line.match(/HS\s*CODE\s*[:\s]*(\d{8,10})/i);
-      if(hsMatch){
-        var nums=line.match(/([\d.,]+)/g);
-        items.push({
-          desc:line.split(/HS\s*CODE/i)[0].replace(/^\d+\s*/,'').trim()||'Vare',
-          hs:hsMatch[1],
-          qty:nums&&nums.length>0?nums[0]:'1',
-          price:nums&&nums.length>2?cleanNum(nums[nums.length-2]):'',
-          value:nums&&nums.length>1?cleanNum(nums[nums.length-1]):''
+          desc: descMatch ? descMatch[2].trim() : 'Vare '+i,
+          hs: hs,
+          origin: defaultOrigin,
+          qty: descMatch ? descMatch[1] : '1',
+          value: valMatch ? cleanNum(valMatch[3]) : ''
         });
       }
     }
@@ -596,271 +625,379 @@ function extractItems(txt){
   return items;
 }
 
-function cleanNum(s){
-  if(!s)return'';
-  return s.replace(/,/g,'').replace(/\s/g,'');
-}
+function cleanNum(s){ return s ? s.replace(/,/g,'').replace(/\s/g,'') : '' }
 
 function mapC(n){
-  var m={'UK':'GB','UNITED KINGDOM':'GB','BRITAIN':'GB','USA':'US','UNITED STATES':'US','AMERICA':'US','GERMANY':'DE','DEUTSCHLAND':'DE','CHINA':'CN','NORWAY':'NO','NORGE':'NO','SWEDEN':'SE','SVERIGE':'SE','DENMARK':'DK','DANMARK':'DK','NETHERLANDS':'NL','HOLLAND':'NL','FRANCE':'FR','ITALY':'IT','SPAIN':'ES','JAPAN':'JP'};
-  var u=n.toUpperCase().trim();
-  return m[u]||(u.length===2?u:u.substring(0,2));
+  var m = {'UK':'GB','UNITED KINGDOM':'GB','USA':'US','UNITED STATES':'US','GERMANY':'DE','CHINA':'CN','NORWAY':'NO'};
+  var u = n.toUpperCase().trim();
+  return m[u] || (u.length===2 ? u : u.substring(0,2));
 }
 
 function setF(id,v){
   var el=document.getElementById(id);
-  if(el&&v){
-    el.value=v;
-    el.classList.add('filled');
-  }
+  if(el&&v){ el.value=v; el.classList.add('filled') }
 }
 
-function popItems(items){
-  var tb=document.getElementById('itemsBody');
-  tb.innerHTML='';
-  items.forEach(function(it,i){
-    var tr=document.createElement('tr');
-    tr.setAttribute('data-row',i+1);
-    tr.innerHTML='<td>'+(i+1)+'</td><td><input type="text" id="item'+(i+1)+'_desc" value="'+esc(it.desc)+'" class="filled"></td><td><input type="text" id="item'+(i+1)+'_hs" value="'+it.hs+'" class="filled"></td><td><input type="number" id="item'+(i+1)+'_qty" value="'+it.qty+'" class="filled"></td><td><input type="number" id="item'+(i+1)+'_price" value="'+it.price+'" step="0.01"'+(it.price?' class="filled"':'')+'></td><td><input type="number" id="item'+(i+1)+'_value" value="'+it.value+'" step="0.01"'+(it.value?' class="filled"':'')+'></td><td><button class="del-btn" onclick="delRow('+(i+1)+')">✕</button></td>';
-    tb.appendChild(tr);
+function populateItems(items){
+  var tb = document.getElementById('itemsBody');
+  tb.innerHTML = '';
+  
+  items.forEach(function(it, i){
+    addItemRow(i+1, it.desc, it.hs, it.origin, it.qty, it.value);
   });
-  rowCnt=items.length;
+  
+  rowCnt = items.length;
+  calculateToll();
 }
 
-function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-
-function showSummary(f){
-  var l=document.getElementById('summaryList');
-  l.innerHTML=f.map(function(x){return'<div><span>'+x[0]+':</span> '+x[1]+'</div>'}).join('');
-  document.getElementById('summary').classList.add('active');
-}
-
-document.getElementById('demoBtn').addEventListener('click',function(){
-  setF('poNumber','EM04-25-1165P');setF('serviceNumber','XLS-941637');setF('invDate','2025-11-17');setF('invAmount','7060.46');setF('invCurrency','USD');setF('incoterms','DAP');setF('deliveryPlace','FLORØ');setF('shipperName','National Oilwell Varco UK Limited');setF('shipperAddress','Badentoy Crescent, Portlethen, Aberdeen AB12 4YD');setF('shipperCountry','GB');setF('consigneeName','Equinor Florø');setF('consigneeAddress','Botnaneset, B-11');setF('consigneeCity','6900 Florø');setF('consigneeContact','Vegard Hovland');setF('totalWeight','50');setF('dimensions','120 x 80 x 55');setF('originCountry','US');
-  popItems([
-    {desc:'Pelican Case',hs:'3923109090',qty:'1',price:'100.00',value:'100.00'},
-    {desc:'Screwdriver',hs:'8205400000',qty:'1',price:'7.86',value:'7.86'},
-    {desc:'O-Ring Roller',hs:'8205598000',qty:'2',price:'7.25',value:'14.50'},
-    {desc:'1/2" Drive x 3/8" Allen Socket',hs:'8204200000',qty:'5',price:'8.59',value:'42.95'},
-    {desc:'Pressure Gauge',hs:'9026208000',qty:'1',price:'40.00',value:'40.00'},
-    {desc:'3-Way Air Hose Splitter',hs:'8481209090',qty:'1',price:'9.00',value:'9.00'},
-    {desc:'Crows Foot Connectors',hs:'8412904090',qty:'4',price:'10.00',value:'40.00'},
-    {desc:'5/32" Allen Key',hs:'8204110000',qty:'2',price:'0.26',value:'0.52'},
-    {desc:'1/4" Allen Key',hs:'8204110000',qty:'2',price:'1.03',value:'2.06'},
-    {desc:'Whip Check (air line)',hs:'7312106199',qty:'6',price:'8.20',value:'49.20'},
-    {desc:'Moustache Brush',hs:'9603909900',qty:'4',price:'6.09',value:'24.36'},
-    {desc:'3/4" Tap',hs:'8207401000',qty:'1',price:'20.34',value:'20.34'},
-    {desc:'Black Air Drill Handle',hs:'8467920000',qty:'1',price:'4.37',value:'4.37'},
-    {desc:'Break-Out Bar',hs:'8205598000',qty:'1',price:'30.42',value:'30.42'},
-    {desc:'Rotabroach Cutter',hs:'8207909100',qty:'6',price:'39.00',value:'234.00'},
-    {desc:'Carbide Tip Cutter',hs:'8207909100',qty:'6',price:'46.23',value:'277.38'},
-    {desc:'Split Pins',hs:'7318240090',qty:'10',price:'0.14',value:'1.40'},
-    {desc:'1/2" Drive Impact Gun',hs:'8467119000',qty:'1',price:'315.88',value:'315.88'},
-    {desc:'Air Drill',hs:'8467119000',qty:'1',price:'879.31',value:'879.31'},
-    {desc:'Oilers c/w Air Line',hs:'8479899790',qty:'1',price:'205.42',value:'205.42'},
-    {desc:'Guide Assembly',hs:'8479899790',qty:'1',price:'400.00',value:'400.00'},
-    {desc:'Viperlock Screw',hs:'7318159585',qty:'96',price:'27.49',value:'2639.04'},
-    {desc:'30" x 1.5" O-Rings',hs:'4016930090',qty:'10',price:'68.30',value:'683.00'},
-    {desc:'Freight Cost',hs:'',qty:'1',price:'1039.45',value:'1039.45'}
-  ]);
-  showSummary([['PO','EM04-25-1165P'],['Dato','17/11/2025'],['Total','7,060.46 USD'],['Mottaker','Equinor Florø'],['Varelinjer','24 stk']]);
-  setStep(3);updateStats();updateExport();
-});
-
-document.getElementById('resetBtn').addEventListener('click',function(){
-  document.querySelectorAll('.input').forEach(function(el){if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';el.classList.remove('filled')});
-  document.getElementById('itemsBody').innerHTML='<tr data-row="1"><td>1</td><td><input type="text" id="item1_desc"></td><td><input type="text" id="item1_hs"></td><td><input type="number" id="item1_qty" value="1"></td><td><input type="number" id="item1_price" step="0.01"></td><td><input type="number" id="item1_value" step="0.01"></td><td><button class="del-btn" onclick="delRow(1)">✕</button></td></tr>';
-  rowCnt=1;
-  previewBox.classList.remove('active');
-  uploadZone.classList.remove('has-file');
-  document.getElementById('summary').classList.remove('active');
-  document.getElementById('methodBadge').innerHTML='';
-  setStep(1);updateStats();updateExport();
-});
-
-function addRow(){
-  rowCnt++;
-  var tb=document.getElementById('itemsBody');
-  var tr=document.createElement('tr');
-  tr.setAttribute('data-row',rowCnt);
-  tr.innerHTML='<td>'+rowCnt+'</td><td><input type="text" id="item'+rowCnt+'_desc"></td><td><input type="text" id="item'+rowCnt+'_hs"></td><td><input type="number" id="item'+rowCnt+'_qty" value="1"></td><td><input type="number" id="item'+rowCnt+'_price" step="0.01"></td><td><input type="number" id="item'+rowCnt+'_value" step="0.01"></td><td><button class="del-btn" onclick="delRow('+rowCnt+')">✕</button></td>';
+function addItemRow(num, desc, hs, origin, qty, value){
+  var tb = document.getElementById('itemsBody');
+  var tr = document.createElement('tr');
+  tr.setAttribute('data-row', num);
+  
+  // Get toll info
+  var tollInfo = getTollInfo(hs, origin);
+  
+  tr.innerHTML = 
+    '<td>'+num+'</td>'+
+    '<td><input type="text" id="item'+num+'_desc" value="'+esc(desc||'')+'" class="'+(desc?'filled':'')+'" onchange="calculateToll()"></td>'+
+    '<td><input type="text" id="item'+num+'_hs" value="'+(hs||'')+'" class="'+(hs?'filled':'')+'" onchange="calculateToll()" placeholder="8-10 siffer"></td>'+
+    '<td><select id="item'+num+'_origin" class="origin-select '+tollInfo.originClass+'" onchange="calculateToll()">'+
+      '<option value="US"'+(origin==='US'?' selected':'')+'>🇺🇸 US</option>'+
+      '<option value="CN"'+(origin==='CN'?' selected':'')+'>🇨🇳 CN</option>'+
+      '<option value="GB"'+(origin==='GB'?' selected':'')+'>🇬🇧 GB</option>'+
+      '<option value="DE"'+(origin==='DE'?' selected':'')+'>🇩🇪 DE</option>'+
+      '<option value="SE"'+(origin==='SE'?' selected':'')+'>🇸🇪 SE</option>'+
+      '<option value="PL"'+(origin==='PL'?' selected':'')+'>🇵🇱 PL</option>'+
+      '<option value="JP"'+(origin==='JP'?' selected':'')+'>🇯🇵 JP</option>'+
+      '<option value="KR"'+(origin==='KR'?' selected':'')+'>🇰🇷 KR</option>'+
+    '</select></td>'+
+    '<td><input type="number" id="item'+num+'_qty" value="'+(qty||1)+'" class="filled" onchange="calculateToll()"></td>'+
+    '<td><input type="number" id="item'+num+'_value" value="'+(value||'')+'" step="0.01" class="'+(value?'filled':'')+'" onchange="calculateToll()"></td>'+
+    '<td><span class="toll-badge '+tollInfo.badgeClass+'" id="item'+num+'_rate">'+tollInfo.rateText+'</span></td>'+
+    '<td><span id="item'+num+'_toll">0</span></td>'+
+    '<td><button class="del-btn" onclick="delRow('+num+')">✕</button></td>';
+  
   tb.appendChild(tr);
-  updateStats();
-}
-window.addRow=addRow;
-
-function delRow(n){
-  var r=document.querySelector('tr[data-row="'+n+'"]');
-  if(r&&document.querySelectorAll('#itemsBody tr').length>1)r.remove();
-  updateStats();
-}
-window.delRow=delRow;
-
-function updateStats(){
-  var rows=document.querySelectorAll('#itemsBody tr');
-  var tot=0,cnt=0;
-  rows.forEach(function(r){
-    var n=r.getAttribute('data-row');
-    var v=parseFloat(document.getElementById('item'+n+'_value')?.value)||0;
-    var d=document.getElementById('item'+n+'_desc')?.value;
-    tot+=v;
-    if(d)cnt++;
-  });
-  var wt=document.getElementById('totalWeight').value||'0';
-  var cur=document.getElementById('invCurrency').value||'USD';
-  document.getElementById('statItems').textContent=cnt;
-  document.getElementById('statWeight').textContent=wt+' kg';
-  document.getElementById('statValue').textContent=tot.toFixed(2)+' '+cur;
-  document.getElementById('statStatus').textContent=cnt>0?'✓ Klar':'⏳';
-  document.getElementById('itemCount').textContent=cnt;
 }
 
-function getData(){
-  var items=[];
-  document.querySelectorAll('#itemsBody tr').forEach(function(r){
-    var n=r.getAttribute('data-row');
-    var d=document.getElementById('item'+n+'_desc')?.value;
-    if(d)items.push({
-      desc:d,
-      hs:document.getElementById('item'+n+'_hs')?.value||'',
-      qty:document.getElementById('item'+n+'_qty')?.value||'1',
-      price:document.getElementById('item'+n+'_price')?.value||'',
-      value:document.getElementById('item'+n+'_value')?.value||''
-    });
-  });
-  return{
-    po:document.getElementById('poNumber').value,
-    svc:document.getElementById('serviceNumber').value,
-    date:document.getElementById('invDate').value,
-    amt:document.getElementById('invAmount').value,
-    cur:document.getElementById('invCurrency').value,
-    inco:document.getElementById('incoterms').value,
-    del:document.getElementById('deliveryPlace').value,
-    orig:document.getElementById('originCountry').value,
-    wt:document.getElementById('totalWeight').value,
-    dim:document.getElementById('dimensions').value,
-    shipN:document.getElementById('shipperName').value,
-    shipA:document.getElementById('shipperAddress').value,
-    shipC:document.getElementById('shipperCountry').value,
-    conN:document.getElementById('consigneeName').value,
-    conA:document.getElementById('consigneeAddress').value,
-    conCity:document.getElementById('consigneeCity').value,
-    items:items
+function getTollInfo(hs, origin){
+  var hsPrefix = hs ? hs.substring(0,4) : '';
+  var rateData = tollRates[hsPrefix] || { rate: 5, desc: 'Standard', tips: null };
+  var rate = rateData.rate;
+  
+  // Check FTA
+  var ftaStatus = ftaCountries[origin];
+  var effectiveRate = rate;
+  var originClass = 'full';
+  
+  if(ftaStatus === 'EU'){
+    effectiveRate = 0;
+    originClass = 'eu';
+  } else if(ftaStatus === 'FTA'){
+    effectiveRate = 0;
+    originClass = 'fta';
+  }
+  
+  var badgeClass = 'medium';
+  if(effectiveRate === 0) badgeClass = 'free';
+  else if(effectiveRate <= 2) badgeClass = 'low';
+  else if(effectiveRate >= 5) badgeClass = 'high';
+  
+  return {
+    rate: rate,
+    effectiveRate: effectiveRate,
+    rateText: effectiveRate + '%',
+    badgeClass: badgeClass,
+    originClass: originClass,
+    tips: rateData.tips,
+    ftaStatus: ftaStatus
   };
 }
 
-function copyAll(){
-  var d=getData();
-  var t='=== TOLLDEKLARASJON ===\n\n';
-  t+='PO: '+d.po+'\n';
-  t+='Service: '+d.svc+'\n';
-  t+='Dato: '+d.date+'\n';
-  t+='Total: '+d.amt+' '+d.cur+'\n';
-  t+='Incoterms: '+d.inco+' '+d.del+'\n';
-  t+='Opprinnelse: '+d.orig+'\n';
-  t+='Vekt: '+d.wt+' kg\n';
-  t+='Dimensjoner: '+d.dim+'\n';
-  t+='\n=== AVSENDER ===\n';
-  t+=d.shipN+'\n';
-  t+=d.shipA+'\n';
-  t+='Land: '+d.shipC+'\n';
-  t+='\n=== MOTTAKER ===\n';
-  t+=d.conN+'\n';
-  t+=d.conA+'\n';
-  t+=d.conCity+'\n';
-  t+='\n=== VARELINJER ('+d.items.length+') ===\n';
-  t+='#\tBeskrivelse\tHS-kode\tAntall\tPris\tVerdi\n';
-  d.items.forEach(function(it,i){
-    t+=(i+1)+'\t'+it.desc+'\t'+it.hs+'\t'+it.qty+'\t'+it.price+'\t'+it.value+'\n';
-  });
-  clip(t);
-}
-window.copyAll=copyAll;
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
 
-function copyHeader(){
-  var d=getData();
-  var t='PO: '+d.po+'\nService: '+d.svc+'\nDato: '+d.date+'\nTotal: '+d.amt+' '+d.cur+'\nIncoterms: '+d.inco+' '+d.del+'\nOpprinnelse: '+d.orig+'\nVekt: '+d.wt+' kg\nAvsender: '+d.shipN+' ('+d.shipC+')\nMottaker: '+d.conN+'\nAdresse: '+d.conA+', '+d.conCity;
+function addRow(){
+  rowCnt++;
+  addItemRow(rowCnt, '', '', 'US', 1, '');
+  calculateToll();
+}
+window.addRow = addRow;
+
+function delRow(n){
+  var r = document.querySelector('tr[data-row="'+n+'"]');
+  if(r && document.querySelectorAll('#itemsBody tr').length > 1) r.remove();
+  calculateToll();
+}
+window.delRow = delRow;
+
+function calculateToll(){
+  var rows = document.querySelectorAll('#itemsBody tr');
+  var totalValue = 0;
+  var totalToll = 0;
+  var potentialSavings = 0;
+  var itemCount = 0;
+  var warnings = [];
+  var tips = [];
+  
+  var exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 10.5;
+  var freight = parseFloat(document.getElementById('freightCost').value) || 0;
+  var insurance = parseFloat(document.getElementById('insuranceCost').value) || 0;
+  
+  rows.forEach(function(row){
+    var n = row.getAttribute('data-row');
+    var hs = document.getElementById('item'+n+'_hs')?.value || '';
+    var origin = document.getElementById('item'+n+'_origin')?.value || 'US';
+    var value = parseFloat(document.getElementById('item'+n+'_value')?.value) || 0;
+    var desc = document.getElementById('item'+n+'_desc')?.value || '';
+    
+    if(!desc) return;
+    itemCount++;
+    
+    var valueNOK = value * exchangeRate;
+    totalValue += valueNOK;
+    
+    // Get toll info
+    var tollInfo = getTollInfo(hs, origin);
+    var itemToll = valueNOK * (tollInfo.effectiveRate / 100);
+    totalToll += itemToll;
+    
+    // Update row display
+    document.getElementById('item'+n+'_toll').textContent = Math.round(itemToll) + ' kr';
+    document.getElementById('item'+n+'_rate').textContent = tollInfo.effectiveRate + '%';
+    document.getElementById('item'+n+'_rate').className = 'toll-badge ' + tollInfo.badgeClass;
+    document.getElementById('item'+n+'_origin').className = 'origin-select ' + tollInfo.originClass;
+    
+    // Calculate potential savings
+    if(tollInfo.effectiveRate > 0){
+      var savingIfEU = valueNOK * (tollInfo.rate / 100);
+      potentialSavings += savingIfEU;
+      
+      if(tollInfo.rate > 0){
+        warnings.push({
+          item: desc.substring(0,25),
+          hs: hs,
+          origin: origin,
+          rate: tollInfo.effectiveRate,
+          toll: itemToll
+        });
+      }
+    }
+    
+    // Add tips
+    if(tollInfo.tips){
+      tips.push({ item: desc.substring(0,25), tip: tollInfo.tips });
+    }
+  });
+  
+  // Add freight to toll base
+  var tollBase = totalValue + freight + insurance;
+  
+  // MVA
+  var mva = (tollBase + totalToll) * 0.25;
+  var grandTotal = tollBase + totalToll + mva;
+  
+  // Update stats
+  document.getElementById('statItems').textContent = itemCount;
+  document.getElementById('statValue').textContent = Math.round(totalValue).toLocaleString() + ' kr';
+  document.getElementById('statToll').textContent = Math.round(totalToll).toLocaleString() + ' kr';
+  document.getElementById('statSavings').textContent = potentialSavings > 0 ? Math.round(potentialSavings).toLocaleString() + ' kr' : '-';
+  document.getElementById('itemCount').textContent = itemCount + ' varer';
+  
+  // Update summary
+  document.getElementById('sumValue').textContent = Math.round(totalValue).toLocaleString() + ' NOK';
+  document.getElementById('sumFreight').textContent = (freight + insurance).toLocaleString() + ' NOK';
+  document.getElementById('sumBase').textContent = Math.round(tollBase).toLocaleString() + ' NOK';
+  document.getElementById('sumToll').textContent = Math.round(totalToll).toLocaleString() + ' NOK';
+  document.getElementById('sumMva').textContent = Math.round(mva).toLocaleString() + ' NOK';
+  document.getElementById('sumTotal').textContent = Math.round(grandTotal).toLocaleString() + ' NOK';
+  
+  // Savings row
+  if(potentialSavings > 100){
+    document.getElementById('savingsRow').style.display = 'flex';
+    document.getElementById('sumSavings').textContent = Math.round(potentialSavings).toLocaleString() + ' NOK';
+  } else {
+    document.getElementById('savingsRow').style.display = 'none';
+  }
+  
+  // Generate alerts
+  var alertsHtml = '';
+  
+  if(warnings.length > 0 && potentialSavings > 100){
+    alertsHtml += '<div class="alert-box alert-warning"><strong>⚠️ Du betaler toll som kanskje kan unngås</strong>';
+    alertsHtml += 'Sjekk om varene kan kjøpes fra EU/EØS eller et land med frihandelsavtale. ';
+    alertsHtml += 'Mulig besparelse: <strong>' + Math.round(potentialSavings).toLocaleString() + ' NOK</strong></div>';
+  }
+  
+  if(tips.length > 0){
+    alertsHtml += '<div class="alert-box alert-info"><strong>💡 Tips fra tollekspert</strong>';
+    tips.forEach(function(t){
+      alertsHtml += '<br>• ' + t.item + ': ' + t.tip;
+    });
+    alertsHtml += '</div>';
+  }
+  
+  // Check for missing origin documentation
+  var fullTollItems = warnings.filter(function(w){ return w.rate > 0 });
+  if(fullTollItems.length === 0 && itemCount > 0){
+    alertsHtml += '<div class="alert-box alert-success"><strong>✅ Gode nyheter!</strong>';
+    alertsHtml += 'Alle varer ser ut til å være tollfrie. Husk å ha opprinnelsesdokumentasjon (EUR.1 eller fakturaerklæring) for å få 0% toll.</div>';
+  }
+  
+  document.getElementById('alertsContainer').innerHTML = alertsHtml;
+}
+
+// Copy functions
+function copyTimpex(){
+  var rows = document.querySelectorAll('#itemsBody tr');
+  var lines = [];
+  
+  // Timpex format: varenr;beskrivelse;hs;antall;verdi;opprinnelse
+  rows.forEach(function(row, i){
+    var n = row.getAttribute('data-row');
+    var desc = document.getElementById('item'+n+'_desc')?.value || '';
+    if(!desc) return;
+    
+    var hs = document.getElementById('item'+n+'_hs')?.value || '';
+    var origin = document.getElementById('item'+n+'_origin')?.value || '';
+    var qty = document.getElementById('item'+n+'_qty')?.value || '1';
+    var value = document.getElementById('item'+n+'_value')?.value || '0';
+    
+    lines.push((i+1)+';'+desc+';'+hs+';'+qty+';'+value+';'+origin);
+  });
+  
+  var header = 'VARENR;BESKRIVELSE;HS-KODE;ANTALL;VERDI;OPPRINNELSE';
+  clip(header + '\n' + lines.join('\n'));
+}
+window.copyTimpex = copyTimpex;
+
+function copyAll(){
+  var d = getData();
+  var t = '=== TOLLDEKLARASJON ===\n\n';
+  t += 'PO: ' + d.po + '\n';
+  t += 'Dato: ' + d.date + '\n';
+  t += 'Total: ' + d.amt + ' ' + d.cur + '\n';
+  t += 'Valutakurs: ' + d.rate + '\n';
+  t += 'Incoterms: ' + d.inco + '\n\n';
+  t += 'Avsender: ' + d.shipN + ' (' + d.shipC + ')\n';
+  t += 'Mottaker: ' + d.conN + '\n\n';
+  t += '=== VARELINJER ===\n';
+  t += '#\tBeskrivelse\tHS-kode\tOpprinnelse\tAntall\tVerdi\tToll%\n';
+  
+  document.querySelectorAll('#itemsBody tr').forEach(function(row, i){
+    var n = row.getAttribute('data-row');
+    var desc = document.getElementById('item'+n+'_desc')?.value || '';
+    if(!desc) return;
+    var hs = document.getElementById('item'+n+'_hs')?.value || '';
+    var origin = document.getElementById('item'+n+'_origin')?.value || '';
+    var qty = document.getElementById('item'+n+'_qty')?.value || '1';
+    var value = document.getElementById('item'+n+'_value')?.value || '0';
+    var rate = document.getElementById('item'+n+'_rate')?.textContent || '';
+    t += (i+1)+'\t'+desc+'\t'+hs+'\t'+origin+'\t'+qty+'\t'+value+'\t'+rate+'\n';
+  });
+  
   clip(t);
 }
-window.copyHeader=copyHeader;
+window.copyAll = copyAll;
 
 function copyItems(){
-  var d=getData();
-  var t='#\tBeskrivelse\tHS-kode\tAntall\tEnhetspris\tVerdi\n';
-  d.items.forEach(function(it,i){
-    t+=(i+1)+'\t'+it.desc+'\t'+it.hs+'\t'+it.qty+'\t'+it.price+'\t'+it.value+'\n';
+  var lines = ['#\tBeskrivelse\tHS-kode\tOpprinnelse\tAntall\tVerdi'];
+  
+  document.querySelectorAll('#itemsBody tr').forEach(function(row, i){
+    var n = row.getAttribute('data-row');
+    var desc = document.getElementById('item'+n+'_desc')?.value || '';
+    if(!desc) return;
+    var hs = document.getElementById('item'+n+'_hs')?.value || '';
+    var origin = document.getElementById('item'+n+'_origin')?.value || '';
+    var qty = document.getElementById('item'+n+'_qty')?.value || '1';
+    var value = document.getElementById('item'+n+'_value')?.value || '0';
+    lines.push((i+1)+'\t'+desc+'\t'+hs+'\t'+origin+'\t'+qty+'\t'+value);
   });
-  clip(t);
+  
+  clip(lines.join('\n'));
 }
-window.copyItems=copyItems;
+window.copyItems = copyItems;
 
-function copyHS(){
-  var d=getData();
-  var t=d.items.filter(function(it){return it.hs}).map(function(it){return it.hs}).join('\n');
-  clip(t);
+function getData(){
+  return {
+    po: document.getElementById('poNumber').value,
+    date: document.getElementById('invDate').value,
+    amt: document.getElementById('invAmount').value,
+    cur: document.getElementById('invCurrency').value,
+    rate: document.getElementById('exchangeRate').value,
+    inco: document.getElementById('incoterms').value,
+    shipN: document.getElementById('shipperName').value,
+    shipC: document.getElementById('shipperCountry').value,
+    conN: document.getElementById('consigneeName').value
+  };
 }
-window.copyHS=copyHS;
-
-function copyExport(){
-  var t=document.getElementById('exportPre').textContent;
-  clip(t);
-  var b=document.querySelector('.big-btn');
-  b.classList.add('copied');
-  b.innerHTML='✅ KOPIERT!';
-  setTimeout(function(){b.classList.remove('copied');b.innerHTML='📋 KOPIER TIL UTKLIPPSTAVLE'},2000);
-}
-window.copyExport=copyExport;
 
 function clip(t){
   navigator.clipboard.writeText(t);
-  var a=document.getElementById('copyAlert');
+  var a = document.getElementById('copyAlert');
   a.classList.add('show');
-  setTimeout(function(){a.classList.remove('show')},3000);
+  setTimeout(function(){ a.classList.remove('show') }, 3000);
 }
 
-function updateExport(){
-  var d=getData();
-  var t='';
-  if(fmt==='sysped'){
-    t='SYSPED FORMAT\n============\n';
-    t+='PO\t'+d.po+'\nDATO\t'+d.date+'\nTOTAL\t'+d.amt+'\t'+d.cur+'\n';
-    t+='INCOTERMS\t'+d.inco+'\t'+d.del+'\nORIGIN\t'+d.orig+'\nVEKT\t'+d.wt+'\n\n';
-    t+='AVSENDER\t'+d.shipN+'\t'+d.shipC+'\n';
-    t+='MOTTAKER\t'+d.conN+'\n\n';
-    t+='VARELINJER ('+d.items.length+'):\nLINJE\tBESKRIVELSE\tHS\tANTALL\tPRIS\tVERDI\n';
-    d.items.forEach(function(it,i){t+=(i+1)+'\t'+it.desc+'\t'+it.hs+'\t'+it.qty+'\t'+it.price+'\t'+it.value+'\n'});
-  }else if(fmt==='emma'){
-    t='EMMA FORMAT\n===========\n';
-    t+='PO;'+d.po+'\nDATO;'+d.date+'\nTOTAL;'+d.amt+';'+d.cur+'\n';
-    t+='INCOTERMS;'+d.inco+';'+d.del+'\nORIGIN;'+d.orig+'\nVEKT;'+d.wt+'\n\n';
-    t+='AVSENDER;'+d.shipN+';'+d.shipC+'\n';
-    t+='MOTTAKER;'+d.conN+'\n\n';
-    t+='VARELINJER ('+d.items.length+'):\nLINJE;BESKRIVELSE;HS;ANTALL;PRIS;VERDI\n';
-    d.items.forEach(function(it,i){t+=(i+1)+';'+it.desc+';'+it.hs+';'+it.qty+';'+it.price+';'+it.value+'\n'});
-  }else{
-    t='TOLLDEKLARASJON\n===============\n\n';
-    t+='Referanse: '+d.po+'\n';
-    t+='Dato: '+d.date+'\n';
-    t+='Totalverdi: '+d.amt+' '+d.cur+'\n';
-    t+='Leveringsbetingelse: '+d.inco+' '+d.del+'\n';
-    t+='Opprinnelsesland: '+d.orig+'\n';
-    t+='Bruttovekt: '+d.wt+' kg\n';
-    t+='Dimensjoner: '+d.dim+'\n\n';
-    t+='Avsender:\n  '+d.shipN+'\n  '+d.shipA+'\n  '+d.shipC+'\n\n';
-    t+='Mottaker:\n  '+d.conN+'\n  '+d.conA+'\n  '+d.conCity+'\n\n';
-    t+='Varelinjer ('+d.items.length+'):\n';
-    t+='─'.repeat(60)+'\n';
-    d.items.forEach(function(it,i){
-      t+=(i+1)+'. '+it.desc+'\n';
-      t+='   HS: '+it.hs+' | Antall: '+it.qty+' | Verdi: '+it.value+'\n';
-    });
-  }
-  document.getElementById('exportPre').textContent=t;
-}
+// Demo
+document.getElementById('demoBtn').addEventListener('click', function(){
+  setF('poNumber','EM04-25-1165P');
+  setF('invDate','2025-11-17');
+  setF('invAmount','7060.46');
+  setF('invCurrency','USD');
+  setF('exchangeRate','10.85');
+  setF('incoterms','DAP');
+  setF('freightCost','1039');
+  setF('shipperName','National Oilwell Varco UK Limited');
+  setF('shipperCountry','GB');
+  setF('consigneeName','Equinor Florø');
+  
+  var demoItems = [
+    {desc:'Pelican Case',hs:'3923109090',origin:'US',qty:'1',value:'100.00'},
+    {desc:'Screwdriver',hs:'8205400000',origin:'US',qty:'1',value:'7.86'},
+    {desc:'O-Ring Roller',hs:'8205598000',origin:'US',qty:'2',value:'14.50'},
+    {desc:'Allen Socket 1/2"',hs:'8204200000',origin:'US',qty:'5',value:'42.95'},
+    {desc:'Pressure Gauge',hs:'9026208000',origin:'US',qty:'1',value:'40.00'},
+    {desc:'Air Hose Splitter',hs:'8481209090',origin:'US',qty:'1',value:'9.00'},
+    {desc:'Crows Foot Connectors',hs:'8412904090',origin:'US',qty:'4',value:'40.00'},
+    {desc:'Allen Key 5/32"',hs:'8204110000',origin:'US',qty:'2',value:'0.52'},
+    {desc:'Allen Key 1/4"',hs:'8204110000',origin:'US',qty:'2',value:'2.06'},
+    {desc:'Whip Check',hs:'7312106199',origin:'US',qty:'6',value:'49.20'},
+    {desc:'Moustache Brush',hs:'9603909900',origin:'US',qty:'4',value:'24.36'},
+    {desc:'3/4" Tap',hs:'8207401000',origin:'US',qty:'1',value:'20.34'},
+    {desc:'Air Drill Handle',hs:'8467920000',origin:'US',qty:'1',value:'4.37'},
+    {desc:'Break-Out Bar',hs:'8205598000',origin:'US',qty:'1',value:'30.42'},
+    {desc:'Rotabroach Cutter',hs:'8207909100',origin:'US',qty:'6',value:'234.00'},
+    {desc:'Carbide Tip Cutter',hs:'8207909100',origin:'US',qty:'6',value:'277.38'},
+    {desc:'Split Pins',hs:'7318240090',origin:'US',qty:'10',value:'1.40'},
+    {desc:'Impact Gun 1/2"',hs:'8467119000',origin:'US',qty:'1',value:'315.88'},
+    {desc:'Air Drill',hs:'8467119000',origin:'US',qty:'1',value:'879.31'},
+    {desc:'Oilers w/ Air Line',hs:'8479899790',origin:'US',qty:'1',value:'205.42'},
+    {desc:'Guide Assembly',hs:'8479899790',origin:'US',qty:'1',value:'400.00'},
+    {desc:'Viperlock Screw',hs:'7318159585',origin:'US',qty:'96',value:'2639.04'},
+    {desc:'O-Rings 30x1.5"',hs:'4016930090',origin:'US',qty:'10',value:'683.00'}
+  ];
+  
+  populateItems(demoItems);
+});
 
-document.addEventListener('input',function(){updateStats();updateExport()});
-updateStats();
-updateExport();
+// Reset
+document.getElementById('resetBtn').addEventListener('click', function(){
+  document.querySelectorAll('.input').forEach(function(el){
+    if(el.tagName==='SELECT') el.selectedIndex=0;
+    else el.value='';
+    el.classList.remove('filled');
+  });
+  document.getElementById('itemsBody').innerHTML='';
+  document.getElementById('alertsContainer').innerHTML='';
+  rowCnt=0;
+  uploadZone.classList.remove('has-file');
+  previewBox.classList.remove('active');
+  calculateToll();
+});
+
+// Initial
+calculateToll();
   </script>
 </body>
 </html>
