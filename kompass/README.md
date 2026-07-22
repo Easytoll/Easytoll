@@ -31,7 +31,7 @@ Valgt fremfor alternativene fordi:
   nordiske small/mid-cap-tickere (`.OL`) er upålitelig i praksis.
 - **EODHD**: eksplisitt støtte for `.OL`-suffikset, historiske sluttkurser flere
   tiår tilbake, og en fundamentals-endpoint med årsregnskap flere år bakover i
-  tid -- nødvendig for syklus-normalisert EPS. Rimelig betalt plan.
+  tid -- nødvendig for syklus-normalisert EPS. Se "Oppsett" under for priser.
 
 **Viktig forbehold:** Beta hentes ikke fra leverandørens oppgitte tall (ofte
 upresist/utdatert). Kompass beregner i stedet beta selv via lineær regresjon
@@ -43,9 +43,19 @@ bare i UI-teksten.
 
 ### 1. Skaff en EODHD API-nøkkel
 
-Registrer deg på https://eodhd.com, abonner på "Fundamentals Data Feed" eller
-"All-In-One"-planen (nødvendig for flerårige regnskapstall og Oslo Børs-historikk),
-og hent API-token fra dashbordet ditt.
+1. Registrer deg på https://eodhd.com/register (Google, GitHub eller e-post).
+2. Logg inn -- API-nøkkelen din ligger klar i kontrollpanelet (se etter
+   "API Key" / "API Token" i kontoinnstillingene).
+3. Gratisnivået gir 20 API-kall/dag med begrenset fundamentals-tilgang --
+   godt nok for testing, men ikke for løpende bruk.
+4. For at Kompass skal fungere fullt ut (flerårige regnskapstall for
+   syklus-normalisering + 10+ års kurshistorikk) trenger du et betalt nivå.
+   Bekreftede priser (hentet fra eodhd.com/pricing):
+   - EOD Historical Data -- All World: $19.99/mnd (kun kurshistorikk)
+   - Fundamentals Data Feed: $59.99/mnd (fundamentaldata)
+   - **All-In-One Package: $99.99/mnd** -- dekker begge deler, anbefalt
+     med mindre du verifiserer at Fundamentals-planen alene også inkluderer
+     EOD-historikk for `.OL`-tickere.
 
 ### 2. Backend
 
