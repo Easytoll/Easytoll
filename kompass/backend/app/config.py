@@ -6,8 +6,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
-    eodhd_api_key: str
-    index_ticker: str = "OSEBX.INDX"
+    # No API key needed: the data provider is Yahoo Finance's free,
+    # unauthenticated (unofficial) chart/quote API. See app/data_provider.py.
+    index_ticker: str = "OSEBX.OL"  # Oslo Bors Benchmark Index, used for beta regression
     frontend_origin: str = "http://localhost:5173"
 
     # Default macro assumptions for CAPM. These are NOT fetched live because

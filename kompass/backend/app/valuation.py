@@ -153,6 +153,7 @@ def build_valuation(
     net_income_by_year: dict[str, float],
     shares_outstanding: float,
     dps_by_year: dict[str, float],
+    dps_latest_override: Optional[float] = None,
     eps_mode: str,
     normalize_years_requested: int,
 ) -> ValuationBundle:
@@ -219,7 +220,10 @@ def build_valuation(
     else:
         epv_note = "Mangler EPS-input."
 
-    dps_latest = dps_by_year.get(max(dps_by_year.keys()), None) if dps_by_year else None
+    if dps_latest_override is not None:
+        dps_latest = dps_latest_override
+    else:
+        dps_latest = dps_by_year.get(max(dps_by_year.keys()), None) if dps_by_year else None
     ddm_value: Optional[float] = None
     ddm_note: Optional[str] = None
     if dps_latest is not None and dps_latest > 0:

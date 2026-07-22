@@ -96,12 +96,13 @@ async def analyze(
         fundamentals = await data_provider.fetch_fundamentals(http_client, ticker)
         company = data_provider.extract_company_info(fundamentals)
         shares_outstanding = data_provider.extract_shares_outstanding(fundamentals)
-        net_income_by_year = data_provider.extract_annual_net_income_series(fundamentals)
+        net_income_by_year = await data_provider.extract_annual_net_income_series(http_client, fundamentals)
     except DataUnavailableError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     eps_latest = data_provider.extract_latest_eps(fundamentals)
     dps_by_year = data_provider.extract_annual_dps_series(fundamentals)
+    dividend_rate = data_provider.extract_dividend_rate(fundamentals)
     last_price = data_provider.extract_last_price(fundamentals)
 
     warnings: list[str] = []
@@ -156,6 +157,7 @@ async def analyze(
         net_income_by_year=net_income_by_year,
         shares_outstanding=shares_outstanding,
         dps_by_year=dps_by_year,
+        dps_latest_override=dividend_rate,
         eps_mode=eps_mode,
         normalize_years_requested=normalize_years,
     )

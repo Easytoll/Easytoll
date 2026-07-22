@@ -5,13 +5,15 @@ Kvantitativ aksjeanalyse for Oslo Børs: syklus-bevisst fundamental verdivurderi
 momentum/mean-reversion-rammeverk med backtest, servert via en Python/FastAPI-
 backend til en React-frontend.
 
+**Helt gratis å drifte** -- ingen API-nøkkel, ingen abonnement, ingen registrering.
+
 ## Arkitektur
 
 ```
 kompass/
-  backend/            FastAPI + EODHD-integrasjon + all finansmatematikk
+  backend/            FastAPI + Yahoo Finance-integrasjon + all finansmatematikk
     app/
-      data_provider.py   EODHD-klient. Feiler eksplisitt, gjetter aldri manglende tall.
+      data_provider.py   Yahoo Finance-klient. Feiler eksplisitt, gjetter aldri manglende tall.
       valuation.py       CAPM, syklus-normalisert EPS, EPV, Gordon Growth/DDM (kommenterte formler)
       backtest.py        Momentum (12-1 mnd) og mean-reversion (z-score) signaler + backtest-motor
       main.py            REST-endepunkter
@@ -21,43 +23,50 @@ kompass/
       components/        Sliders, steg-for-steg-visning, prishistorikk, backtest-panel
 ```
 
-### Datakilde: EOD Historical Data (EODHD)
+### Datakilde: Yahoo Finance (gratis, ingen nøkkel)
 
-Valgt fremfor alternativene fordi:
+Byttet fra en betalt leverandør (EODHD) til Yahoo Finance fordi kravet er at
+løsningen skal koste null kroner å drifte. Kompass kaller Yahoos
+chart-/quote-endepunkter (`query1/query2.finance.yahoo.com`) direkte med
+`httpx` -- ingen registrering, ingen API-nøkkel.
 
-- **Alpha Vantage**: svak/manglende dekning av Oslo Børs-tickere, og gratisnivået er
-  hardt rate-limitert (5 kall/min) -- upraktisk for reell bruk.
-- **Financial Modeling Prep**: solid på amerikanske aksjer, men dekningen av
-  nordiske small/mid-cap-tickere (`.OL`) er upålitelig i praksis.
-- **EODHD**: eksplisitt støtte for `.OL`-suffikset, historiske sluttkurser flere
-  tiår tilbake, og en fundamentals-endpoint med årsregnskap flere år bakover i
-  tid -- nødvendig for syklus-normalisert EPS. Se "Oppsett" under for priser.
+**Viktig forbehold, les dette:**
 
-**Viktig forbehold:** Beta hentes ikke fra leverandørens oppgitte tall (ofte
-upresist/utdatert). Kompass beregner i stedet beta selv via lineær regresjon
-av ukentlig aksjeavkastning mot OSEBX-indeksen (`app/valuation.py:compute_beta`),
-noe som er mer presist og transparent -- formelen ligger i kildekoden, ikke
-bare i UI-teksten.
+- Dette er et **uoffisielt, ikke-dokumentert API**. Yahoo kan endre eller
+  blokkere det uten varsel -- samme grunnlag `yfinance`-biblioteket bruker,
+  bare kalt direkte i stedet for via det biblioteket (som avhenger av en
+  nettleser-TLS-imitasjonslag, `curl_cffi`, som ikke fungerer bak
+  TLS-inspiserende proxyer -- derfor hånd-rullet i stedet for et avhengighet
+  på `yfinance`).
+- **Årlig fundamentaldata er begrenset til ca. 4 regnskapsår** på Yahoos
+  gratisnivå (verifisert direkte mot Equinor: 2022-2025). Det opprinnelige
+  målet om 10-års syklus-normalisert EPS blir dermed reelt sett et
+  4-års-vindu for de fleste tickere. Appen skjuler ikke dette -- se
+  `normalize_years_used` i API-svaret og advarselen som vises i UI-et når
+  færre år enn forespurt er tilgjengelig.
+- **Utbyttehistorikk er derimot rik**: hentes fra faktiske utbyttebetalinger
+  i priskurven (ikke fra regnskapstall), og strekker seg typisk 15-20+ år
+  tilbake -- brukes til vekstrate-estimatet (DPS-CAGR) og vises i
+  `dps_history`.
+- **Valutahåndtering**: enkelte selskaper (f.eks. Equinor) rapporterer
+  regnskapstall i én valuta (USD) mens aksjen handles i en annen (NOK).
+  Kompass oppdager dette (`financialData.financialCurrency` vs.
+  `price.currency`) og konverterer nettoresultatet med den historiske
+  valutakursen nærmest hvert regnskapsårs slutt -- ikke dagens kurs, som
+  ville forvrengt normalisert EPS for gamle år. Se
+  `data_provider.py:extract_annual_net_income_series`.
+- **Ingen offisiell rate-limit-dokumentasjon.** Vær grei med antall kall;
+  Yahoo kan midlertidig blokkere en IP ved for aggressiv bruk (appen viser
+  da en tydelig feilmelding, ikke et gjettet tall).
+
+**Beta:** hentes ikke fra noen leverandørs oppgitte tall. Kompass beregner
+beta selv via lineær regresjon av ukentlig aksjeavkastning mot
+OSEBX-indeksen (`OSEBX.OL` på Yahoo) -- formelen ligger i kildekoden
+(`app/valuation.py:compute_beta`), ikke bare i UI-teksten.
 
 ## Oppsett
 
-### 1. Skaff en EODHD API-nøkkel
-
-1. Registrer deg på https://eodhd.com/register (Google, GitHub eller e-post).
-2. Logg inn -- API-nøkkelen din ligger klar i kontrollpanelet (se etter
-   "API Key" / "API Token" i kontoinnstillingene).
-3. Gratisnivået gir 20 API-kall/dag med begrenset fundamentals-tilgang --
-   godt nok for testing, men ikke for løpende bruk.
-4. For at Kompass skal fungere fullt ut (flerårige regnskapstall for
-   syklus-normalisering + 10+ års kurshistorikk) trenger du et betalt nivå.
-   Bekreftede priser (hentet fra eodhd.com/pricing):
-   - EOD Historical Data -- All World: $19.99/mnd (kun kurshistorikk)
-   - Fundamentals Data Feed: $59.99/mnd (fundamentaldata)
-   - **All-In-One Package: $99.99/mnd** -- dekker begge deler, anbefalt
-     med mindre du verifiserer at Fundamentals-planen alene også inkluderer
-     EOD-historikk for `.OL`-tickere.
-
-### 2. Backend
+### 1. Backend
 
 ```bash
 cd kompass/backend
@@ -65,16 +74,17 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env
-# Rediger .env og lim inn EODHD_API_KEY=<din-nøkkel>
-
 uvicorn app.main:app --reload --port 8000
 ```
+
+Ingen `.env`-fil er nødvendig (ingen nøkkel å sette inn). `.env.example`
+viser kun valgfrie overstyringer (indeksticker, CORS-origin) -- kopier den
+til `.env` kun om du vil endre disse standardverdiene.
 
 Backend kjører nå på `http://localhost:8000`. Sjekk `http://localhost:8000/docs`
 for interaktiv API-dokumentasjon.
 
-### 3. Frontend
+### 2. Frontend
 
 ```bash
 cd kompass/frontend
@@ -104,8 +114,9 @@ npm run dev
 
 - **CAPM**: `r = Rf + β × ERP`
 - **Syklus-normalisert EPS**: gjennomsnitt av `nettoresultat_i / aksjer_utestående_nå`
-  over de siste N (standard 10) rapporterte regnskapsårene -- bruker dagens
-  aksjeantall konsekvent for å nøytralisere effekten av tilbakekjøp/emisjoner.
+  over de siste N (standard 10, i praksis ofte ~4 pga. Yahoo sitt gratisnivå)
+  rapporterte regnskapsårene -- bruker dagens aksjeantall konsekvent for å
+  nøytralisere effekten av tilbakekjøp/emisjoner.
 - **Earnings Power Value**: `EPV = EPS_brukt / r`
 - **Gordon Growth / DDM**: `V0 = D0 × (1 + g) / (r - g)`, krever `r > g`
 
@@ -115,9 +126,14 @@ kan beta ikke beregnes pålitelig, vises dette eksplisitt i UI (advarsel eller
 
 ## Kjente begrensninger
 
-- Gratisnivået hos EODHD er begrenset til 20 kall/dag -- godt nok for
-  utvikling/test, men et betalt abonnement trengs for løpende bruk.
+- Se forbeholdene under "Datakilde" over -- spesielt det korte
+  fundamentaldata-vinduet (~4 år) og at dette er et uoffisielt API som kan
+  slutte å fungere uten varsel.
 - Momentum/mean-reversion-signalene og backtest-motoren i `backend/app/backtest.py`
   er bygget fra bunnen av basert på kravspesifikasjonen (12-1 måneders momentum,
   z-score mean reversion) -- de er ikke en gjenbruk av et eksisterende
   `quant_toolkit.py`, siden den filen ikke var tilgjengelig i denne økten.
+- Verifisert i praksis mot `EQNR.OL`: selskapsinfo, 10 års kurshistorikk
+  (2511 handelsdager), beta-regresjon (β≈1.50), utbyttehistorikk tilbake til
+  2002, EPV/DDM-beregning, og backtest av begge strategier -- alt fungerte
+  mot ekte, live data uten API-nøkkel.
