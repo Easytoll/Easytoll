@@ -38,6 +38,12 @@ export default function StepByStepCalc({ assumptions, epsUsed, epsMode, dpsLates
         </div>
         <div className="kompass-step-result">EPV = {fmtNum(epv, currency)}</div>
         {epv == null && <div className="kompass-step-note">EPS mangler for valgt modus.</div>}
+        {epv != null && epsUsed <= 0 && (
+          <div className="kompass-step-note">
+            EPS er negativ -- EPV forutsetter bærekraftig positiv inntjening. Tallet vises kun for
+            gjennomsiktighet, ikke som en reell verdivurdering.
+          </div>
+        )}
       </div>
 
       <div className="kompass-step">

@@ -124,9 +124,16 @@ async def analyze(
                 http_client, settings.index_ticker, beta_years
             )
             beta_result = valuation.compute_beta(stock_prices, index_prices)
-            if beta_result.beta is not None:
+            if beta_result.beta is not None and valuation.BETA_PLAUSIBLE_RANGE[0] <= beta_result.beta <= valuation.BETA_PLAUSIBLE_RANGE[1]:
                 beta_value = beta_result.beta
                 beta_source = "regression"
+            elif beta_result.beta is not None:
+                beta_value = 1.0
+                beta_source = "override"
+                warnings.append(
+                    f"Beta-regresjonen ga en urealistisk verdi ({beta_result.beta:.2f}), sannsynligvis pga. "
+                    f"tynn eller uregelmessig handel i aksjen -- bruker nøytral beta=1.0 i stedet. Juster manuelt."
+                )
             else:
                 beta_value = 1.0
                 beta_source = "override"
@@ -150,8 +157,9 @@ async def analyze(
             growth_value = settings.default_growth_rate
             growth_source = "fallback_default"
             warnings.append(
-                "Ikke nok utbyttehistorikk til å beregne vekstrate -- bruker konservativ standardverdi "
-                f"({settings.default_growth_rate:.1%})."
+                "Utbyttehistorikken gir ikke et pålitelig vekstrate-estimat (for lite historikk, eller en "
+                "urealistisk høy/lav verdi -- typisk for uregelmessige spesialutbytter) -- bruker konservativ "
+                f"standardverdi ({settings.default_growth_rate:.1%})."
             )
 
     bundle = valuation.build_valuation(

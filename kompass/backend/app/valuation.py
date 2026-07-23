@@ -16,6 +16,12 @@ from .schemas import StepDetail
 
 MIN_WEEKLY_OBS_FOR_BETA = 52  # require at least ~1 year of weekly return pairs
 
+# A regression beta outside this range on a real, liquid stock would be
+# extraordinary; in practice it means thin/erratic trading dominated the
+# regression (seen e.g. on illiquid micro-caps), not a genuine systematic-
+# risk signal. Callers should fall back rather than feed it into CAPM.
+BETA_PLAUSIBLE_RANGE = (-3.0, 5.0)
+
 
 @dataclass
 class BetaResult:
@@ -86,10 +92,20 @@ def normalize_eps(
     return float(np.mean(eps_values)), len(years_sorted)
 
 
+MAX_PLAUSIBLE_DPS_GROWTH = 0.20  # Gordon Growth assumes a modest, sustainable PERPETUAL rate
+
+
 def historical_dps_cagr(dps_by_year: dict[str, float]) -> Optional[float]:
     """g = (DPS_end / DPS_start)^(1/n) - 1, i.e. the compound annual growth
     rate of dividends per share over the available history. Returns None
-    (not a guessed number) if there isn't enough history or DPS_start <= 0."""
+    (not a guessed number) if there isn't enough history, DPS_start <= 0,
+    or the result exceeds MAX_PLAUSIBLE_DPS_GROWTH: a perpetual growth rate
+    is meant to be a modest, sustainable long-run figure, and a raw CAGR
+    over a short/volatile dividend history (e.g. shipping companies with
+    irregular special dividends) can produce triple-digit numbers that are
+    not a usable DDM input -- using one anyway would silently misrepresent
+    fair value rather than fail explicitly.
+    """
     years_sorted = sorted(dps_by_year.keys())
     if len(years_sorted) < 3:
         return None
@@ -98,7 +114,10 @@ def historical_dps_cagr(dps_by_year: dict[str, float]) -> Optional[float]:
     n = len(years_sorted) - 1
     if dps_start <= 0 or dps_end <= 0 or n <= 0:
         return None
-    return float((dps_end / dps_start) ** (1 / n) - 1)
+    g = float((dps_end / dps_start) ** (1 / n) - 1)
+    if abs(g) > MAX_PLAUSIBLE_DPS_GROWTH:
+        return None
+    return g
 
 
 def epv_per_share(normalized_or_latest_eps: float, discount_rate: float) -> float:
@@ -213,8 +232,21 @@ def build_valuation(
                     inputs={"EPS_brukt": eps_used, "r": discount_rate, "eps_modus": eps_mode},
                     result=epv_value,
                     unit="NOK/aksje",
+                    note=None
+                    if eps_used > 0
+                    else (
+                        "EPS er negativ -- EPV-metoden (Greenwald) forutsetter bærekraftig POSITIV "
+                        "inntjening. Et negativt tall her er ikke en meningsfull verdivurdering, bare "
+                        "det direkte resultatet av formelen -- tolk det som at EPV ikke er anvendelig "
+                        "for dette selskapet akkurat nå."
+                    ),
                 )
             )
+            if eps_used <= 0:
+                warnings.append(
+                    "EPS er negativ -- EPV er ikke meningsfullt her (metoden forutsetter positiv, "
+                    "bærekraftig inntjening). Tallet vises kun for gjennomsiktighet."
+                )
         except ValueError as exc:
             epv_note = str(exc)
     else:
