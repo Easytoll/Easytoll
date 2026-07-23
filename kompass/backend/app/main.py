@@ -19,6 +19,7 @@ from .schemas import (
     ValuationResult,
 )
 from .backtest import run_backtest
+from .tickers import TickerEntry, search_tickers
 
 http_client: httpx.AsyncClient | None = None
 
@@ -45,6 +46,13 @@ app.add_middleware(
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/tickers", response_model=list[TickerEntry])
+async def tickers(query: Optional[str] = Query(default=None)):
+    """Directory of all Oslo Bors tickers, for the frontend's search/
+    autocomplete. Not a source of live data -- see app/tickers.py."""
+    return search_tickers(query)
 
 
 @app.get("/historical/{ticker}", response_model=HistoricalResponse)

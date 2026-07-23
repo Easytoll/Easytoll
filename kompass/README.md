@@ -16,12 +16,27 @@ kompass/
       data_provider.py   Yahoo Finance-klient. Feiler eksplisitt, gjetter aldri manglende tall.
       valuation.py       CAPM, syklus-normalisert EPS, EPV, Gordon Growth/DDM (kommenterte formler)
       backtest.py        Momentum (12-1 mnd) og mean-reversion (z-score) signaler + backtest-motor
+      tickers.py         Statisk katalog over alle Oslo Børs-tickere (til søk/autocomplete)
       main.py            REST-endepunkter
   frontend/           React (Vite), instrumentpanel-estetikk
     src/
       lib/valuation.js   Speiler valuation.py 1:1 for live slider-oppdatering
-      components/        Sliders, steg-for-steg-visning, prishistorikk, backtest-panel
+      components/        Sliders, steg-for-steg-visning, prishistorikk, backtest-panel, tickersøk
 ```
+
+### Tickerkatalog: hele Oslo Børs
+
+`GET /tickers` server en katalog over alle ~294 selskaper notert på Oslo Børs
+(hentet fra `app/data/oslo_bors_tickers.csv`, en brukerlevert eksport datert
+2026-07-23), slik at søkefeltet i frontend kan foreslå ethvert notert selskap
+mens du skriver -- ikke bare et fåtall hardkodede tickere. Denne filen er kun
+en statisk katalog for søk (ticker + selskapsnavn) -- kurs/markedsverdi i CSV-en
+er et øyeblikksbilde og brukes ALDRI som finansdata; `/analyze` og `/historical`
+henter alltid ferske tall fra Yahoo Finance for den valgte tickeren.
+
+Oslo Børs noterer og strykes selskaper løpende, så denne listen blir foreldet
+over tid -- erstatt `app/data/oslo_bors_tickers.csv` med en fersk eksport når
+det trengs (samme kolonneformat: `Nr,Ticker,Selskap,...`).
 
 ### Datakilde: Yahoo Finance (gratis, ingen nøkkel)
 
@@ -109,6 +124,8 @@ npm run dev
 - `GET /backtest/{ticker}?strategy=momentum|mean_reversion&years=10` --
   kjører signal-strategien mot historikken og returnerer avkastningskurve,
   Sharpe, maks drawdown m.m. sammenlignet med kjøp-og-hold.
+- `GET /tickers?query=` -- katalog over alle Oslo Børs-tickere (valgfritt
+  filtrert på ticker/selskapsnavn), brukt av søkefeltets autocomplete.
 
 ## Finansmatematikk (se `backend/app/valuation.py` for kommentert kildekode)
 

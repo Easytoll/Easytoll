@@ -118,6 +118,53 @@ body {
   border-color: var(--kompass-gold-dim);
 }
 
+.kompass-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--kompass-navy-raised);
+  border: 1px solid var(--kompass-border);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 10;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.kompass-suggestion {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--kompass-border);
+}
+
+.kompass-suggestion:last-child {
+  border-bottom: none;
+}
+
+.kompass-suggestion:hover {
+  background: rgba(199, 166, 82, 0.08);
+}
+
+.kompass-suggestion-ticker {
+  font-family: var(--font-mono);
+  color: var(--kompass-gold);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.kompass-suggestion-name {
+  font-family: var(--font-body);
+  color: var(--kompass-text-dim);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .kompass-button {
   background: var(--kompass-gold);
   color: var(--kompass-navy);

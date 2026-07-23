@@ -30,3 +30,7 @@ export function fetchHistorical(ticker, years = 10) {
 export function fetchBacktest(ticker, params) {
   return getJson(`/backtest/${encodeURIComponent(ticker)}`, params);
 }
+
+export function fetchTickers() {
+  return getJson("/tickers");
+}
